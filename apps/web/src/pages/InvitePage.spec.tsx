@@ -3,9 +3,13 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createTestApi, testUsers, type TestApi } from '~/lib/testApi'
+import type { GroupsClient } from '~features/groups'
 import { InvitePage } from '~/pages/InvitePage'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', '/')
+})
 afterEach(async () => {
   await api.close()
 })
@@ -29,7 +33,7 @@ describe('InvitePage', () => {
     expect(screen.getByRole('tab', { name: 'Connexion' })).toBeTruthy()
   })
 
-  it('joins the Group from a screen matching the app look', async () => {
+  it('joins the Group and arrives at the joined Group route', async () => {
     const lea = api.groups(testUsers.lea)
     const group = await lea.create('Potes de Bob')
     render(
@@ -44,10 +48,35 @@ describe('InvitePage', () => {
     expect(screen.getByText('1 membre')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le Groupe' }))
 
-    expect(await screen.findByText('Bob')).toBeTruthy()
-    expect(screen.getByText('2 membres')).toBeTruthy()
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/groups/${group.id}`)
+    })
     const joined = await lea.get(group.id)
     expect(joined.members.map(member => member.name)).toEqual(['Léa', 'Bob'])
+  })
+
+  it('stays on the Invite page when the join fails', async () => {
+    const lea = api.groups(testUsers.lea)
+    const group = await lea.create('Potes de Bob')
+    window.history.replaceState(null, '', `/invites/${group.invite.secret}`)
+    const bob = api.groups(testUsers.bob)
+    const failing: GroupsClient = {
+      ...bob,
+      join: async () => {
+        throw new Error('Invitation introuvable')
+      }
+    }
+    render(<InvitePage secret={group.invite.secret} session={{ name: 'Bob' }} client={failing} />)
+
+    expect(await screen.findByText('Potes de Bob')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le Groupe' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Invitation introuvable')
+    })
+    expect(window.location.pathname).toBe(`/invites/${group.invite.secret}`)
+    const unchanged = await lea.get(group.id)
+    expect(unchanged.members).toHaveLength(1)
   })
 
   it('does not join when opening the Invite without a session', async () => {

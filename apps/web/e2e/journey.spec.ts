@@ -49,6 +49,8 @@ test.describe('core journey', () => {
     await signUp(guestPage, 'Bob', uniqueEmail('bob'))
     await guestPage.getByRole('button', { name: 'Rejoindre le Groupe' }).click()
 
+    await expect(guestPage).toHaveURL(/\/groups\/[^/]+$/)
+    await expect(guestPage.getByRole('heading', { name: 'Potes de Bob' })).toBeVisible()
     await expect(guestPage.getByRole('listitem').filter({ hasText: 'Alice' })).toBeVisible()
     await expect(guestPage.getByRole('listitem').filter({ hasText: 'Bob' })).toBeVisible()
     await expectNoAxeViolations(guestPage)
