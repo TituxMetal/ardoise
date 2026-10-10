@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { applyGroup } from '~features/groups'
@@ -53,7 +53,7 @@ describe('PaybackForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Règlement' })
     expect(within(form).getByText('Plafond 0,50 €')).toBeTruthy()
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-31')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-31' } })
     await user.type(within(form).getByLabelText('Montant'), '0,20')
     await user.click(screen.getByRole('button', { name: 'Constater le Règlement' }))
 
@@ -86,7 +86,7 @@ describe('PaybackForm', () => {
 
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Règlement' })
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-31')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-31' } })
     await user.type(within(form).getByLabelText('Montant'), '0,20')
     await user.click(screen.getByRole('button', { name: 'Constater le Règlement' }))
 
@@ -100,7 +100,7 @@ describe('PaybackForm', () => {
 
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Règlement' })
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-31')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-31' } })
     await user.click(screen.getByRole('button', { name: 'Constater le Règlement' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('Montant > 0 requis')
@@ -128,7 +128,7 @@ describe('PaybackForm', () => {
 
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Règlement' })
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-31')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-31' } })
     await user.type(within(form).getByLabelText('Montant'), '0,20')
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
 

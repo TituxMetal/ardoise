@@ -1,5 +1,5 @@
 import type { Path, SubmitHandler, UseFormReturn } from 'react-hook-form'
-import { Alert, Button, FormWrapper, Input, Select } from '~ui'
+import { Alert, Button, DateInput, FormWrapper, Input, Select } from '~ui'
 import type { Group } from '../types'
 
 /**
@@ -75,7 +75,7 @@ export const SlateEntryFields = <TSubject extends 'payerId' | 'providerId'>({
         <Input {...register('label')} required autoFocus={mode === 'edit'} />
       </FormWrapper>
       <FormWrapper label="Jour" error={dayError}>
-        <Input {...register('day')} required placeholder="YYYY-MM-DD" />
+        <DateInput {...register('day')} required />
       </FormWrapper>
       <FormWrapper label="Montant" error={amountError}>
         <Input {...register('amount')} required />

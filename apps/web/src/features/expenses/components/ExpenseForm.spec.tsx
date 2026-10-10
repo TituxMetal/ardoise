@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { applyGroup } from '~features/groups'
@@ -47,7 +47,7 @@ describe('ExpenseForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater une Dépense' })
     await user.type(within(form).getByLabelText('Libellé'), 'Pizza')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '10,50')
     await user.click(screen.getByRole('button', { name: 'Constater la Dépense' }))
 
@@ -80,7 +80,7 @@ describe('ExpenseForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater une Dépense' })
     await user.type(within(form).getByLabelText('Libellé'), 'Pizza')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '10')
     await user.click(screen.getByRole('button', { name: 'Constater la Dépense' }))
 
@@ -108,7 +108,7 @@ describe('ExpenseForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater une Dépense' })
     await user.type(within(form).getByLabelText('Libellé'), 'Pizza')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '10')
     for (const checkbox of screen.getAllByRole('checkbox')) {
       await user.click(checkbox)

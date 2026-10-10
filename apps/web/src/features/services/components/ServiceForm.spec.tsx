@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { applyGroup } from '~features/groups'
@@ -47,7 +47,7 @@ describe('ServiceForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Service' })
     await user.type(within(form).getByLabelText('Libellé'), 'Ordi Bob')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '0,90')
     await user.selectOptions(within(form).getByLabelText('Prestataire'), 'bob')
     await user.click(screen.getByRole('button', { name: 'Constater le Service' }))
@@ -81,7 +81,7 @@ describe('ServiceForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Service' })
     await user.type(within(form).getByLabelText('Libellé'), 'Ordi Bob')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '10')
     await user.click(screen.getByRole('button', { name: 'Constater le Service' }))
 
@@ -109,7 +109,7 @@ describe('ServiceForm', () => {
     const user = userEvent.setup()
     const form = screen.getByRole('form', { name: 'Constater un Service' })
     await user.type(within(form).getByLabelText('Libellé'), 'Ordi Bob')
-    await user.type(within(form).getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(within(form).getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(within(form).getByLabelText('Montant'), '10')
     for (const checkbox of screen.getAllByRole('checkbox')) {
       await user.click(checkbox)
