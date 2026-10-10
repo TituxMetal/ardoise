@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -80,7 +80,7 @@ describe('ExpenseFields', () => {
 
     const user = userEvent.setup()
     await user.type(screen.getByLabelText('Libellé'), 'Pizza')
-    await user.type(screen.getByLabelText('Jour'), '2026-08-15')
+    fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-08-15' } })
     await user.type(screen.getByLabelText('Montant'), '10')
     await user.click(screen.getByRole('button', { name: 'Constater la Dépense' }))
 
