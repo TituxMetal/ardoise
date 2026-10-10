@@ -3,7 +3,6 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createTestApi, testUsers, type TestApi } from '~/lib/testApi'
-import type { GroupsClient } from '~features/groups'
 import { InvitePage } from '~/pages/InvitePage'
 
 afterEach(() => {
@@ -59,24 +58,22 @@ describe('InvitePage', () => {
     const lea = api.groups(testUsers.lea)
     const group = await lea.create('Potes de Bob')
     window.history.replaceState(null, '', `/invites/${group.invite.secret}`)
-    const bob = api.groups(testUsers.bob)
-    const failing: GroupsClient = {
-      ...bob,
-      join: async () => {
-        throw new Error('Invitation introuvable')
-      }
-    }
-    render(<InvitePage secret={group.invite.secret} session={{ name: 'Bob' }} client={failing} />)
+    render(
+      <InvitePage
+        secret={group.invite.secret}
+        session={{ name: 'Bob' }}
+        client={api.groups(testUsers.bob)}
+      />
+    )
 
     expect(await screen.findByText('Potes de Bob')).toBeTruthy()
+    await lea.leave(group.id)
     await userEvent.click(screen.getByRole('button', { name: 'Rejoindre le Groupe' }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toBe('Invitation introuvable')
     })
     expect(window.location.pathname).toBe(`/invites/${group.invite.secret}`)
-    const unchanged = await lea.get(group.id)
-    expect(unchanged.members).toHaveLength(1)
   })
 
   it('does not join when opening the Invite without a session', async () => {
