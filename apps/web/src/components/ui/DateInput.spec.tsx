@@ -15,4 +15,10 @@ describe('DateInput', () => {
     expect(input.required).toBe(true)
     expect(input.className).toContain('rounded')
   })
+
+  it('keeps the fixed date type even when a caller forces another one', () => {
+    render(<DateInput {...({ type: 'text' } as { type: string })} name="day" />)
+
+    expect((document.querySelector('input') as HTMLInputElement).type).toBe('date')
+  })
 })
