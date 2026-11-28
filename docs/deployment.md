@@ -22,7 +22,7 @@ creates them.
   container registry, and Portainer needs that credential to pull them.
 
 The images themselves are published by CI: every push to `main` builds
-`ghcr.io/tituxmetal/fork-ardoise-api` and `ghcr.io/tituxmetal/fork-ardoise-web`
+`ghcr.io/tituxmetal/ardoise-api` and `ghcr.io/tituxmetal/ardoise-web`
 under a `sha-<hash>` tag, and the commit that is newest on `main` also tags them
 `prod` and `latest`.
 
@@ -31,14 +31,14 @@ under a `sha-<hash>` tag, and the commit that is newest on `main` also tags them
 1. In Portainer, create a stack and paste the contents of `docker/compose.yaml`.
 2. Add the stack environment variables below, with your own values.
 
-| Variable             | Service | Value                          | Meaning                                                                                                                                                            |
-| -------------------- | ------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`       | api     | `file:/data/ardoise.db`        | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                     |
-| `BETTER_AUTH_URL`    | api     | `https://ardoise.example.com`  | The public origin of the site: the scheme and hostname a browser uses.                                                                                             |
-| `BETTER_AUTH_SECRET` | api     | output of the command below    | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                            |
-| `RUN_MIGRATIONS`     | api     | `true` (the default)           | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                      |
-| `SEED_DEMO_DATA`     | api     | `true`, or unset               | Seeds the fixed demo dataset on boot, after the migrations and before the API serves. Off unless set to exactly `true`; remove it once the deployment is verified. |
-| `API_URL`            | web     | `http://fork-ardoise-api:3000` | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                          |
+| Variable             | Service | Value                         | Meaning                                                                                                                                                            |
+| -------------------- | ------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`       | api     | `file:/data/ardoise.db`       | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                     |
+| `BETTER_AUTH_URL`    | api     | `https://ardoise.example.com` | The public origin of the site: the scheme and hostname a browser uses.                                                                                             |
+| `BETTER_AUTH_SECRET` | api     | output of the command below   | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                            |
+| `RUN_MIGRATIONS`     | api     | `true` (the default)          | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                      |
+| `SEED_DEMO_DATA`     | api     | `true`, or unset              | Seeds the fixed demo dataset on boot, after the migrations and before the API serves. Off unless set to exactly `true`; remove it once the deployment is verified. |
+| `API_URL`            | web     | `http://ardoise-api:3000`     | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                          |
 
 Generate the secret on the server or your machine, and paste the output:
 
@@ -58,7 +58,7 @@ than 32 characters. That check is a floor, not a guarantee: the example value in
 Create a Proxy Host pointing the hostname at the stack:
 
 - Domain Names: your hostname.
-- Scheme: `http`, Forward Hostname: `fork-ardoise-web`, Forward Port: `3000`.
+- Scheme: `http`, Forward Hostname: `ardoise-web`, Forward Port: `3000`.
 - Enable the certificate for the hostname and force SSL.
 
 Port `3000` is the fixed port the web container listens on. Only the web

@@ -6,9 +6,9 @@
 # every push to main, tagged `prod`. Nothing in this file builds from source.
 
 services:
-  fork-ardoise-api:
-    image: ghcr.io/tituxmetal/fork-ardoise-api:prod
-    container_name: fork-ardoise-api
+  ardoise-api:
+    image: ghcr.io/tituxmetal/ardoise-api:prod
+    container_name: ardoise-api
     environment:
       # Absolute file: DSN on the volume below, so the Prisma CLI migrates the
       # exact file the runtime serves.
@@ -45,12 +45,12 @@ services:
       timeout: 3s
       retries: 12
 
-  fork-ardoise-web:
+  ardoise-web:
     # Serves the SPA and proxies /api to the API. Nginx Proxy Manager forwards
     # the public hostname to this container on port 3000, the port the image
     # sets as PORT.
-    image: ghcr.io/tituxmetal/fork-ardoise-web:prod
-    container_name: fork-ardoise-web
+    image: ghcr.io/tituxmetal/ardoise-web:prod
+    container_name: ardoise-web
     environment:
       # The API over the shared networks; the web container proxies /api there.
       API_URL: ${API_URL}
@@ -61,7 +61,7 @@ services:
     # Startup order alone would expose the SPA while the API is still migrating,
     # so /api refuses; the web container starts only once the API is healthy.
     depends_on:
-      fork-ardoise-api:
+      ardoise-api:
         condition: service_healthy
 
 volumes:

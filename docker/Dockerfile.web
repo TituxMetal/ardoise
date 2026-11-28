@@ -1,6 +1,6 @@
-# fork-ardoise-web: the Ardoise SPA on Bun, served by the small Hono server that also
+# ardoise-web: the Ardoise SPA on Bun, served by the small Hono server that also
 # forwards /api to the API with the prefix stripped. Built from the repository root:
-#   docker build -f docker/Dockerfile.web -t fork-ardoise-web .
+#   docker build -f docker/Dockerfile.web -t ardoise-web .
 
 # The build stage runs on Node: `vp` is a Node program (node_modules/.bin/vp starts with
 # `#!/usr/bin/env node`, and vite-plus declares engines.node), so `vp build` cannot run on

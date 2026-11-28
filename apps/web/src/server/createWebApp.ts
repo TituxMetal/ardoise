@@ -5,7 +5,7 @@ import { Hono } from 'hono'
 type WebAppOptions = {
   /** Directory holding the production build (`apps/web/dist`) the server answers from. */
   staticRoot: string
-  /** Origin of the API the `/api` routes are forwarded to, e.g. `http://fork-ardoise-api:3000`. */
+  /** Origin of the API the `/api` routes are forwarded to, e.g. `http://ardoise-api:3000`. */
   apiUrl: string
 }
 

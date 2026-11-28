@@ -1,6 +1,6 @@
-# fork-ardoise-api: the Ardoise HTTP API on Bun, with the Prisma CLI and schema engine
+# ardoise-api: the Ardoise HTTP API on Bun, with the Prisma CLI and schema engine
 # it needs to migrate the volume on boot. Built from the repository root:
-#   docker build -f docker/Dockerfile.api -t fork-ardoise-api .
+#   docker build -f docker/Dockerfile.api -t ardoise-api .
 
 FROM oven/bun:1.3.14-alpine
 
