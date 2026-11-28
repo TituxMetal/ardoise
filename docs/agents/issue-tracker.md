@@ -13,6 +13,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Archived sibling: FORK-ardoise
+
+`TituxMetal/FORK-ardoise` is archived read-only and merged into this repo's history. Its issues and pull requests remain the record for the September and October work it carried. Reference them with the owner, as `TituxMetal/FORK-ardoise#13`, because the two number spaces collide. `docs/agents/workflow/` keeps both index sets side by side, each naming its tracker.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

@@ -3,8 +3,17 @@ import AxeBuilder from '@axe-core/playwright'
 
 export const PASSWORD = 'password-123'
 
+export const HOME_HEADING = 'Une ardoise partagée pour les comptes d’un Groupe'
+
 export const uniqueEmail = (name: string) =>
   `${name}-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.com`
+
+export const reachRegistration = async (page: Page) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: HOME_HEADING })).toBeVisible()
+  await page.getByRole('link', { name: 'Créer un compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Créer un compte' })).toBeVisible()
+}
 
 export const waitForApi = async (request: APIRequestContext) => {
   await expect
@@ -30,11 +39,11 @@ export const expectNoAxeViolations = async (page: Page) => {
 export const signUp = async (page: Page, name: string, email: string) => {
   const form = page
     .locator('form')
-    .filter({ has: page.getByRole('heading', { name: 'Créer un User' }) })
+    .filter({ has: page.getByRole('heading', { name: 'Créer un compte' }) })
   await form.getByLabel('Nom affiché').fill(name)
   await form.getByLabel('E-mail').fill(email)
   await form.getByLabel('Mot de passe').fill(PASSWORD)
-  await form.getByRole('button', { name: 'Créer le User' }).click()
+  await form.getByRole('button', { name: 'Créer le compte' }).click()
 }
 
 export const createGroup = async (page: Page, name: string) => {
@@ -74,7 +83,7 @@ export const joinInvite = async (
 ) => {
   await page.goto(inviteUrl)
   await expect(page.getByRole('heading', { name: 'Invitation' })).toBeVisible()
-  await expect(page.getByText(groupName)).toBeVisible()
+  await expect(page.getByText(groupName, { exact: true })).toBeVisible()
   await signUp(page, name, email)
   await page.getByRole('button', { name: 'Rejoindre le Groupe' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: name })).toBeVisible()
@@ -91,8 +100,8 @@ export const addExpense = async (page: Page, label: string, amount: string) => {
 }
 
 export const addPayback = async (page: Page, amount: string) => {
-  await page.getByRole('tab', { name: 'Remboursements' }).click()
-  await page.getByRole('button', { name: 'Ajouter un Remboursement' }).click()
+  await page.getByRole('tab', { name: 'Règlements' }).click()
+  await page.getByRole('button', { name: 'Ajouter un Règlement' }).click()
   const form = page.getByRole('form', { name: 'Constater un Règlement' })
   await form.getByLabel('Jour').fill('2026-08-18')
   await form.getByLabel('Montant').fill(amount)

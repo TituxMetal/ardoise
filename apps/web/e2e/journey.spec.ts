@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
+  HOME_HEADING,
   addExpense,
   addPayback,
   captureInviteWrites,
@@ -26,7 +27,10 @@ test.describe('core journey', () => {
     ownerPage = await context.newPage()
     await captureInviteWrites(ownerPage)
     await ownerPage.goto('/')
-    await expect(ownerPage.getByRole('heading', { name: 'Créer un User' })).toBeVisible()
+    await expect(ownerPage.getByRole('heading', { name: HOME_HEADING })).toBeVisible()
+    await expectNoAxeViolations(ownerPage)
+    await ownerPage.getByRole('link', { name: 'Créer un compte' }).click()
+    await expect(ownerPage.getByRole('heading', { name: 'Créer un compte' })).toBeVisible()
     await expectNoAxeViolations(ownerPage)
     await signUp(ownerPage, 'Alice', uniqueEmail('alice'))
     await expect(ownerPage.getByRole('heading', { name: 'Créer un Groupe' })).toBeVisible()
@@ -44,7 +48,8 @@ test.describe('core journey', () => {
     const guestPage = await context.newPage()
     await guestPage.goto(inviteUrl)
     await expect(guestPage.getByRole('heading', { name: 'Invitation' })).toBeVisible()
-    await expect(guestPage.getByText('Potes de Bob')).toBeVisible()
+    await expect(guestPage.getByText('Potes de Bob', { exact: true })).toBeVisible()
+    await expect(guestPage.getByText(/est une ardoise partagée/)).toBeVisible()
     await expectNoAxeViolations(guestPage)
     await signUp(guestPage, 'Bob', uniqueEmail('bob'))
     await guestPage.getByRole('button', { name: 'Rejoindre le Groupe' }).click()

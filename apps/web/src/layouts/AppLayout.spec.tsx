@@ -17,21 +17,39 @@ afterEach(() => {
 })
 
 describe('AppLayout', () => {
-  it('renders the title and children without the shell while signed out', () => {
+  it('renders the public shell with brand and sign-in, no private destinations, signed out', () => {
     render(
-      <AppLayout session={null} currentRoute="groups">
+      <AppLayout session={null} currentRoute="landing">
         <p>Contenu</p>
       </AppLayout>
     )
 
-    expect(screen.getByRole('heading', { name: 'Ardoise' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ardoise' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'À propos' }).getAttribute('href')).toBe('/about')
+    expect(screen.getByRole('link', { name: 'Se connecter' }).getAttribute('href')).toBe('/session')
     expect(screen.getByText('Contenu')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Navigation principale' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Mes Groupes' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Profil' })).toBeNull()
     expect(screen.queryByText('Session ouverte :')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Fermer la session' })).toBeNull()
   })
 
-  it('renders the two first-level destinations at both breakpoints for an open session', () => {
+  it('wraps the auth card in the public shell for a signed-out visitor on a non-public route', () => {
+    render(
+      <AppLayout session={null} currentRoute="auth">
+        <p>Contenu</p>
+      </AppLayout>
+    )
+
+    expect(screen.getByRole('link', { name: 'Ardoise' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Navigation principale' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Mes Groupes' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Profil' })).toBeNull()
+  })
+
+  it('renders the three first-level destinations at both breakpoints for an open session', () => {
     render(
       <AppLayout session={{ name: 'Léa' }} currentRoute="groups">
         <p>Contenu</p>
@@ -41,7 +59,7 @@ describe('AppLayout', () => {
     expect(screen.getByRole('heading', { name: 'Ardoise' })).toBeTruthy()
     expect(screen.getAllByRole('navigation', { name: 'Navigation principale' })).toHaveLength(2)
 
-    const groupsLinks = screen.getAllByRole('link', { name: 'Mes groupes' })
+    const groupsLinks = screen.getAllByRole('link', { name: 'Mes Groupes' })
     expect(groupsLinks).toHaveLength(2)
     expect(groupsLinks.every(link => link.getAttribute('href') === '/')).toBeTruthy()
     expect(groupsLinks.every(link => link.getAttribute('aria-current') === 'page')).toBeTruthy()
@@ -51,8 +69,30 @@ describe('AppLayout', () => {
     expect(profileLinks.every(link => link.getAttribute('href') === '/profile')).toBeTruthy()
     expect(profileLinks.every(link => link.getAttribute('aria-current') === null)).toBeTruthy()
 
+    const aboutLinks = screen.getAllByRole('link', { name: 'À propos' })
+    expect(aboutLinks).toHaveLength(2)
+    expect(aboutLinks.every(link => link.getAttribute('href') === '/about')).toBeTruthy()
+    expect(aboutLinks.every(link => link.getAttribute('aria-current') === null)).toBeTruthy()
+
     expect(screen.getAllByText('Session ouverte : Léa')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Fermer la session' })).toHaveLength(2)
+  })
+
+  it('marks À propos as the current destination on the About page', () => {
+    render(
+      <AppLayout session={{ name: 'Léa' }} currentRoute="about">
+        <p>Contenu</p>
+      </AppLayout>
+    )
+
+    const aboutLinks = screen.getAllByRole('link', { name: 'À propos' })
+    expect(aboutLinks.every(link => link.getAttribute('aria-current') === 'page')).toBeTruthy()
+
+    const groupsLinks = screen.getAllByRole('link', { name: 'Mes Groupes' })
+    expect(groupsLinks.every(link => link.getAttribute('aria-current') === null)).toBeTruthy()
+
+    const profileLinks = screen.getAllByRole('link', { name: 'Profil' })
+    expect(profileLinks.every(link => link.getAttribute('aria-current') === null)).toBeTruthy()
   })
 
   it('marks Profil as the current destination on the Profile page', () => {
@@ -65,18 +105,18 @@ describe('AppLayout', () => {
     const profileLinks = screen.getAllByRole('link', { name: 'Profil' })
     expect(profileLinks.every(link => link.getAttribute('aria-current') === 'page')).toBeTruthy()
 
-    const groupsLinks = screen.getAllByRole('link', { name: 'Mes groupes' })
+    const groupsLinks = screen.getAllByRole('link', { name: 'Mes Groupes' })
     expect(groupsLinks.every(link => link.getAttribute('aria-current') === null)).toBeTruthy()
   })
 
-  it('keeps Mes groupes current inside a Group screen', () => {
+  it('keeps Mes Groupes current inside a Group screen', () => {
     render(
       <AppLayout session={{ name: 'Léa' }} currentRoute="group">
         <p>Contenu</p>
       </AppLayout>
     )
 
-    const groupsLinks = screen.getAllByRole('link', { name: 'Mes groupes' })
+    const groupsLinks = screen.getAllByRole('link', { name: 'Mes Groupes' })
     expect(groupsLinks.every(link => link.getAttribute('aria-current') === 'page')).toBeTruthy()
 
     const profileLinks = screen.getAllByRole('link', { name: 'Profil' })

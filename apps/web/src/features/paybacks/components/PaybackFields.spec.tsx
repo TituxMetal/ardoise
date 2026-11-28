@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Group } from '~features/groups'
-import { createPaybackSchema, type CreatePaybackFormInput } from '../schemas'
+import { paybackFieldsSchema, type CreatePaybackFormInput } from '../schemas'
 import { PaybackFields } from './PaybackFields'
 
 afterEach(cleanup)
@@ -26,7 +26,7 @@ type HarnessProps = {
 
 const Harness = ({ error = '', onSubmit = () => {}, onCancel = () => {} }: HarnessProps) => {
   const form = useForm<CreatePaybackFormInput>({
-    resolver: zodResolver(createPaybackSchema),
+    resolver: zodResolver(paybackFieldsSchema),
     defaultValues: { debtorId: '', creditorId: '', amount: '', day: '' }
   })
 
@@ -61,7 +61,9 @@ describe('PaybackFields', () => {
       )
     ).toEqual(['Léa'])
     expect(screen.getByText('Plafond 0,33 €')).toBeTruthy()
-    expect((screen.getByLabelText('Jour') as HTMLInputElement).required).toBe(true)
+    const day = screen.getByLabelText('Jour') as HTMLInputElement
+    expect(day.required).toBe(true)
+    expect(day.type).toBe('date')
     expect(screen.getByRole('button', { name: 'Constater le Règlement' })).toBeTruthy()
   })
 
