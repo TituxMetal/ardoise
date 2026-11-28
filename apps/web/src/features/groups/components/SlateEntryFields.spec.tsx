@@ -71,7 +71,9 @@ describe('SlateEntryFields', () => {
 
     expect(screen.getByRole('heading', { name: 'Constater une Dépense' })).toBeTruthy()
     expect((screen.getByLabelText('Libellé') as HTMLInputElement).required).toBe(true)
-    expect((screen.getByLabelText('Jour') as HTMLInputElement).required).toBe(true)
+    const day = screen.getByLabelText('Jour') as HTMLInputElement
+    expect(day.required).toBe(true)
+    expect(day.type).toBe('date')
     expect((screen.getByLabelText('Montant') as HTMLInputElement).required).toBe(true)
     expect(screen.getByRole('button', { name: 'Constater la Dépense' })).toBeTruthy()
   })
