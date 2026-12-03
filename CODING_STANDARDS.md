@@ -2,7 +2,7 @@
 
 `/code-review` Standards reads this file. Layout and why live in `docs/architecture.md`. This page is the checklist.
 
-The retrofit ticket moves the current tree to these rules. Do not mix a rename into an unrelated feature.
+These are the rules the tree already follows. Do not mix a rename into an unrelated feature.
 
 ## Language
 
