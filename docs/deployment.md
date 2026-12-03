@@ -1,6 +1,6 @@
 # Deployment
 
-Ardoise runs as one Portainer stack on a VPS, behind Nginx Proxy Manager (NPM).
+Ardoise runs as one Arcane stack on a VPS, behind Nginx Proxy Manager (NPM).
 A single HTTPS hostname terminates TLS at NPM and reaches only the web container;
 the web container proxies `/api` to the API container over the stack's networks.
 The SQLite database lives on a named volume, so restarts and stack redeploys keep
@@ -14,12 +14,12 @@ knowledge of the source.
 These must already exist on the server. The stack attaches to them and never
 creates them.
 
-- Docker with Portainer, running the other stacks.
+- Docker with Arcane, running the other stacks.
 - The external Docker networks `reverse-proxy-nw` and `default-nw`.
 - NPM attached to `reverse-proxy-nw`, with a public hostname and a TLS
   certificate for it.
-- Portainer's `ghcr.io` registry credential: the images are private on the GitHub
-  container registry, and Portainer needs that credential to pull them.
+- Nothing to authenticate: both images are public on the GitHub container
+  registry, and stay public, so the stack pulls them anonymously.
 
 The images themselves are published by CI: every push to `main` builds
 `ghcr.io/tituxmetal/ardoise-api` and `ghcr.io/tituxmetal/ardoise-web`
@@ -28,7 +28,7 @@ under a `sha-<hash>` tag, and the commit that is newest on `main` also tags them
 
 ## First deploy
 
-1. In Portainer, create a stack and paste the contents of `docker/compose.yaml`.
+1. In Arcane, create a stack and paste the contents of `docker/compose.yaml`.
 2. Add the stack environment variables below, with your own values.
 
 | Variable             | Service | Value                         | Meaning                                                                                                                                                            |
@@ -181,8 +181,8 @@ retries it. Reset the volume as above — the demo Group may not exist yet, so t
    successfully. The publish is asynchronous and the redeploy below re-pulls
    `prod`: starting it while the run is still going pulls the previous images
    and keeps the previous commit serving.
-3. In Portainer, open the stack and redeploy it **with the image re-pull**:
-   Portainer's _Re-pull image and redeploy_. A plain redeploy reuses the `prod`
+3. In Arcane, open the stack and redeploy it **with the image re-pull**:
+   Arcane's _Re-pull image and redeploy_. A plain redeploy reuses the `prod`
    image already on the host and keeps the previous commit serving. The API
    applies any pending migration before serving, and the web container serves
    the new build.

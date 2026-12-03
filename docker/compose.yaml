@@ -1,4 +1,4 @@
-# Ardoise as a Portainer stack. Paste this file into a new Portainer stack and
+# Ardoise as an Arcane stack. Paste this file into a new Arcane stack and
 # set the variables it reads as stack environment variables; the runbook is
 # docs/deployment.md.
 #
