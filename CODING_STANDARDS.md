@@ -6,7 +6,7 @@ The retrofit ticket moves the current tree to these rules. Do not mix a rename i
 
 ## Language
 
-The single language rule is in `CONTEXT.md` (`## Language`) and is not restated
+The single language rule is in `GLOSSARY.md` (`## Language`) and is not restated
 here. `/code-review` checks code identifiers, comments and test titles against
 that rule.
 
@@ -63,7 +63,7 @@ Barrels: every folder in `apps/api/src` that exports symbols has an `index.ts`. 
 - The spec file is the source file name plus `.spec`: `amount.vo.ts` → `amount.vo.spec.ts`, `expenses.routes.ts` → `expenses.routes.spec.ts`, `GroupPage.tsx` → `GroupPage.spec.tsx`. One file, one spec.
   Exempt from a colocated spec: `index.ts` barrels, `main.ts` / `main.tsx` entries, `vite-env.d.ts`, configs, and pure type modules with no runtime behaviour (`*.types.ts`, `*.dto.ts`, `*.port.ts`, `*.repository.ts` — contract shapes, DTOs and auth/persistence ports). An adapter (`*.adapter.ts`, `*.client.ts`) spec covers the port it implements.
 - Structure: Arrange / Act / Assert separated by a blank line. No `// Arrange` comments.
-- New specs: `describe` / `it`. Playwright specs: `test.describe` / `test` (the library exports no `it`). Test titles follow the language rule in `CONTEXT.md` (`## Language`).
+- New specs: `describe` / `it`. Playwright specs: `test.describe` / `test` (the library exports no `it`). Test titles follow the language rule in `GLOSSARY.md` (`## Language`).
 - Layers: domain + HTTP in-process + React Testing Library + Playwright.
 - Behaviour at a public seam. No implementation-detail tests.
 
