@@ -109,11 +109,12 @@ describe('SlateEntryList', () => {
     expect(await screen.findByText('Aucune Dépense')).toBeTruthy()
     expect(screen.queryByText('Pizza')).toBeNull()
   })
-  it('keeps the entry and shows the fallback when the delete fails', async () => {
+  it('keeps the entry and shows the message when the delete fails', async () => {
     await renderWithGroup({
       client: {
         delete: async () => {
-          throw 'gone'
+          // What the API client surfaces: the server's message wrapped in an Error.
+          throw new Error('Dépense introuvable')
         }
       }
     })
