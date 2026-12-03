@@ -26,7 +26,10 @@ jobs:
 
       - run: vp check
       - run: vp test
-      - run: vp run check:spec-coverage --no-cache
+      # --no-cache must precede the task name: after it, vp hands the flag to the script,
+      # which has none. On main there is no diff to read, so the gate takes the whole tree.
+      - name: Spec coverage
+        run: "vp run --no-cache check:spec-coverage ${{ github.event_name == 'push' && '--all' || '' }}"
 
       - name: Install the Playwright browser
         run: vp exec playwright install --with-deps chromium
