@@ -18,7 +18,7 @@ export const createServicesRoutes = (services: ServiceRepository, view: SlateVie
 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .post('/:groupId/services', validateBody(serviceBody), async c => {
-      const group = await mutation.create.execute(
+      const group = await mutation.create(
         c.get('userId'),
         c.req.param('groupId'),
         c.req.valid('json')
@@ -27,7 +27,7 @@ export const createServicesRoutes = (services: ServiceRepository, view: SlateVie
     })
     .patch('/:groupId/services/:id', validateBody(serviceBody), async c =>
       c.json(
-        await mutation.update.execute(
+        await mutation.update(
           c.get('userId'),
           c.req.param('groupId'),
           c.req.param('id'),
@@ -36,8 +36,6 @@ export const createServicesRoutes = (services: ServiceRepository, view: SlateVie
       )
     )
     .delete('/:groupId/services/:id', async c =>
-      c.json(
-        await mutation.delete.execute(c.get('userId'), c.req.param('groupId'), c.req.param('id'))
-      )
+      c.json(await mutation.delete(c.get('userId'), c.req.param('groupId'), c.req.param('id')))
     )
 }

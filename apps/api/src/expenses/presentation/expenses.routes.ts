@@ -18,7 +18,7 @@ export const createExpensesRoutes = (expenses: ExpenseRepository, view: SlateVie
 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .post('/:groupId/expenses', validateBody(expenseBody), async c => {
-      const group = await mutation.create.execute(
+      const group = await mutation.create(
         c.get('userId'),
         c.req.param('groupId'),
         c.req.valid('json')
@@ -27,7 +27,7 @@ export const createExpensesRoutes = (expenses: ExpenseRepository, view: SlateVie
     })
     .patch('/:groupId/expenses/:id', validateBody(expenseBody), async c =>
       c.json(
-        await mutation.update.execute(
+        await mutation.update(
           c.get('userId'),
           c.req.param('groupId'),
           c.req.param('id'),
@@ -36,8 +36,6 @@ export const createExpensesRoutes = (expenses: ExpenseRepository, view: SlateVie
       )
     )
     .delete('/:groupId/expenses/:id', async c =>
-      c.json(
-        await mutation.delete.execute(c.get('userId'), c.req.param('groupId'), c.req.param('id'))
-      )
+      c.json(await mutation.delete(c.get('userId'), c.req.param('groupId'), c.req.param('id')))
     )
 }

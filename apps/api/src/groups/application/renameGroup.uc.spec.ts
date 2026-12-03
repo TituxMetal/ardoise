@@ -32,7 +32,7 @@ describe('renameGroup', () => {
     const renamed: string[] = []
     const groups = renameGroup(repository(friendGroup, renamed))
 
-    const result = await groups.execute('u1', 'g1', '  Soirée de Bob  ')
+    const result = await groups('u1', 'g1', '  Soirée de Bob  ')
 
     expect(renamed).toEqual(['g1:Soirée de Bob'])
     expect(result).toEqual({ id: 'g1', name: 'Soirée de Bob' })
@@ -42,7 +42,7 @@ describe('renameGroup', () => {
     const renamed: string[] = []
     const groups = renameGroup(repository(friendGroup, renamed))
 
-    const rename = groups.execute('u1', 'g1', '   ')
+    const rename = groups('u1', 'g1', '   ')
 
     await expect(rename).rejects.toMatchObject({
       code: 'INVALID_DATA',
@@ -55,7 +55,7 @@ describe('renameGroup', () => {
     const renamed: string[] = []
     const groups = renameGroup(repository(friendGroup, renamed))
 
-    const rename = groups.execute('u3', 'g1', 'Soirée')
+    const rename = groups('u3', 'g1', 'Soirée')
 
     await expect(rename).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -68,7 +68,7 @@ describe('renameGroup', () => {
     const renamed: string[] = []
     const groups = renameGroup(repository(null, renamed))
 
-    const rename = groups.execute('u1', 'missing', 'Soirée')
+    const rename = groups('u1', 'missing', 'Soirée')
 
     await expect(rename).rejects.toMatchObject({
       code: 'NOT_FOUND',

@@ -34,7 +34,7 @@ describe('listGroups', () => {
   it('lists the Groups of a User with their names', async () => {
     const groups = listGroups(repository([potes, coworkers]))
 
-    const listed = await groups.execute('u-lea')
+    const listed = await groups('u-lea')
 
     expect(listed).toEqual([
       { id: 'g1', name: 'Potes de Bob' },
@@ -45,7 +45,7 @@ describe('listGroups', () => {
   it('returns no Group for a User who sits in none', async () => {
     const groups = listGroups(repository([]))
 
-    const listed = await groups.execute('u-lea')
+    const listed = await groups('u-lea')
 
     expect(listed).toEqual([])
   })

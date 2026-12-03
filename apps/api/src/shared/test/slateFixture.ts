@@ -31,9 +31,8 @@ export const slateFixture = (overrides: SlateFixtureOverrides = {}): GroupDto =>
 }
 
 /** A SlateView whose reads are recorded as `userId:groupId`; the skeleton reads it twice. */
-export const viewFixture = (calls: string[], slate: GroupDto) => ({
-  execute: async (userId: string, groupId: string) => {
+export const viewFixture =
+  (calls: string[], slate: GroupDto) => async (userId: string, groupId: string) => {
     calls.push(`${userId}:${groupId}`)
     return slate
   }
-})

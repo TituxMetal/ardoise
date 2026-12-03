@@ -30,11 +30,9 @@ export type SlateMutationSpec<TInput, TEntity extends { id: string; groupId: str
 }
 
 export type SlateMutation<TInput> = {
-  create: { execute: (userId: string, groupId: string, input: TInput) => Promise<GroupDto> }
-  update: {
-    execute: (userId: string, groupId: string, id: string, input: TInput) => Promise<GroupDto>
-  }
-  delete: { execute: (userId: string, groupId: string, id: string) => Promise<GroupDto> }
+  create: (userId: string, groupId: string, input: TInput) => Promise<GroupDto>
+  update: (userId: string, groupId: string, id: string, input: TInput) => Promise<GroupDto>
+  delete: (userId: string, groupId: string, id: string) => Promise<GroupDto>
 }
 
 export const slateMutation = <TInput, TEntity extends { id: string; groupId: string }>(
@@ -57,31 +55,25 @@ export const slateMutation = <TInput, TEntity extends { id: string; groupId: str
     }
   }
   return {
-    create: {
-      execute: async (userId, groupId, input) => {
-        const slate = await view.execute(userId, groupId)
-        requireMembers(input, slate)
-        await spec.persist.create(spec.buildCreate(slate, groupId, input))
-        return view.execute(userId, groupId)
-      }
+    create: async (userId, groupId, input) => {
+      const slate = await view(userId, groupId)
+      requireMembers(input, slate)
+      await spec.persist.create(spec.buildCreate(slate, groupId, input))
+      return view(userId, groupId)
     },
-    update: {
-      execute: async (userId, groupId, id, input) => {
-        const slate = await view.execute(userId, groupId)
-        const existing = await requireExisting(id, groupId, slate)
-        requireMembers(input, slate, existing)
-        await spec.persist.update(spec.buildUpdate(slate, groupId, input, existing))
-        return view.execute(userId, groupId)
-      }
+    update: async (userId, groupId, id, input) => {
+      const slate = await view(userId, groupId)
+      const existing = await requireExisting(id, groupId, slate)
+      requireMembers(input, slate, existing)
+      await spec.persist.update(spec.buildUpdate(slate, groupId, input, existing))
+      return view(userId, groupId)
     },
-    delete: {
-      execute: async (userId, groupId, id) => {
-        // The read is the authorization: getSlate throws when not a Member.
-        const slate = await view.execute(userId, groupId)
-        const existing = await requireExisting(id, groupId, slate)
-        await spec.persist.delete(existing.id)
-        return view.execute(userId, groupId)
-      }
+    delete: async (userId, groupId, id) => {
+      // The read is the authorization: getSlate throws when not a Member.
+      const slate = await view(userId, groupId)
+      const existing = await requireExisting(id, groupId, slate)
+      await spec.persist.delete(existing.id)
+      return view(userId, groupId)
     }
   }
 }

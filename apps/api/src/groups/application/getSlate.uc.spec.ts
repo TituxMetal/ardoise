@@ -150,7 +150,7 @@ describe('getSlate', () => {
   it('refuses a User who is not a Member with Groupe introuvable', async () => {
     const { view, group } = await createTestSlate()
 
-    const read = view.execute('u4', group.id)
+    const read = view('u4', group.id)
 
     await expect(read).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -161,7 +161,7 @@ describe('getSlate', () => {
   it('refuses an unknown Group with Groupe introuvable', async () => {
     const { view } = await createTestSlate()
 
-    const read = view.execute('u1', crypto.randomUUID())
+    const read = view('u1', crypto.randomUUID())
 
     await expect(read).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -172,7 +172,7 @@ describe('getSlate', () => {
   it('returns the Group DTO with its entries and derived Balances', async () => {
     const { view, group } = await createTestSlate()
 
-    const slate = await view.execute('u1', group.id)
+    const slate = await view('u1', group.id)
 
     expect(slate).toEqual({
       id: group.id,

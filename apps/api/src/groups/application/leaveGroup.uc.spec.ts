@@ -37,7 +37,7 @@ describe('leaveGroup', () => {
       )
     )
 
-    await groups.execute('u1', 'g1')
+    await groups('u1', 'g1')
 
     expect(calls.leave).toEqual(['g1', 'u1'])
   })
@@ -56,7 +56,7 @@ describe('leaveGroup', () => {
       )
     )
 
-    const leave = groups.execute('u2', 'g1')
+    const leave = groups('u2', 'g1')
 
     await expect(leave).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -69,7 +69,7 @@ describe('leaveGroup', () => {
     const calls: { leave?: [string, string] } = {}
     const groups = leaveGroup(repository(null, calls))
 
-    const leave = groups.execute('u1', 'missing')
+    const leave = groups('u1', 'missing')
 
     await expect(leave).rejects.toMatchObject({
       code: 'NOT_FOUND',
