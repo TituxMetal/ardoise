@@ -11,7 +11,7 @@ Do not merge them into one Hono+SPA app. The HTTP API is the product seam. Ardoi
 
 ## Contract
 
-The retrofit target: the API composes a single Hono app in `createApp.ts`. Its type is the contract:
+The API composes a single Hono app in `createApp.ts`. Its type is the contract:
 
 ```ts
 // apps/api/src/createApp.ts
@@ -19,25 +19,26 @@ export const createApp = () => { … }
 export type AppType = ReturnType<typeof createApp>
 ```
 
-The composition root lives at `apps/api/src/createApp.ts` (see #10). The web imports `AppType` type-only (through the `api/*` alias, erased at build) and calls the API through `hc<AppType>` from `hono/client`. The test harness is the exception: it imports runtime values (`createApp`) through the same alias to mount the API in-process. Input types come from the `zValidator` schemas, output types from `c.json()` — no hand-written client, no shared package. better-auth keeps its own client (`authClient`, in `features/session/api/auth.client.ts`). API errors are not inferred by `hc`: a thin wrapper reads `res.json()` and throws, keeping the `throw` contract components expect.
+The composition root lives at `apps/api/src/createApp.ts`. The web imports `AppType` type-only (through the `api/*` alias, erased at build) and calls the API through `hc<AppType>` from `hono/client`. The test harness is the exception: it imports runtime values (`createApp`) through the same alias to mount the API in-process. Input types come from the `zValidator` schemas, output types from `c.json()` — no hand-written client, no shared package. better-auth keeps its own client (`authClient`, in `features/session/api/auth.client.ts`). API errors are not inferred by `hc`: a thin wrapper reads `res.json()` and throws, keeping the `throw` contract components expect.
 
 ## API
 
-Folders by vocabulary (`groups`, `expenses`, `services`, `paybacks`, …), plus `shared/` for everything shared between vocabularies. Entry points sit at the `src/` root, like NestJS `main.ts`. This is the post-retrofit target tree (today the API still has French-named leftovers — the retrofit ticket #10 moves them):
+Folders by vocabulary (`groups`, `expenses`, `services`, `paybacks`, `users`), plus `shared/` for everything shared between vocabularies. Entry points sit at the `src/` root, like NestJS `main.ts`:
 
 ```text
 apps/api/src/
   main.ts, createApp.ts       bootstrap + composition
-  groups/  expenses/  services/  paybacks/
+  groups/  expenses/  services/  paybacks/  users/
     domain/           entities, value objects, pure rules, persistence ports
     application/      use cases, DTOs, mappers to DTO
     infrastructure/   Prisma adapters, mappers to persistence
     presentation/     Hono routes
   shared/
     domain/           amount, part, balance, domain errors
-    application/      capacity ports (auth)
+    application/      capacity ports (auth), the demo seed
     infrastructure/   prisma client, auth adapter
     presentation/     shared middleware, error filter
+  seed/               the demo dataset entry
 ```
 
 No `class`. No `function` keyword. A use case is `export const createPayback = (deps) => async (input) => { … }` — never `{ execute() }`.
@@ -68,7 +69,8 @@ apps/web/src/
   components/ui/    shared form primitives (Input, Button, FormWrapper, Select, Alert)
   components/icons/ shared icon set — one `*Icon` component per file (UpIcon, PlusIcon, BackIcon…)
   lib/              shared seams: http client, amounts, router, errorMessage
-  types/  utils/  config/  styles/  assets/  layouts/
+  layouts/          the app shell
+  server/           the production Bun server that serves the build and proxies /api
 ```
 
 ### Dependency boundaries
@@ -87,7 +89,7 @@ Forms are react-hook-form + zodResolver on three roles, one file each:
 2. **Container** — owns `useForm` wired to the schema through `zodResolver`, the submit handler, and the API-error state; renders the pure form. `CreateGroupForm` is the exemplar.
 3. **Pure presentation** — the form component; receives the `form` instance and the submit handler as props, renders French-labelled fields through the shared `FormWrapper`/`Input` primitives with `noValidate` (RHF owns validation). `CreateGroupFields` is the exemplar.
 
-`GroupsScreen.tsx` holding every form is the shape we leave: when the Groups screen lands, the container role moves to the screen and `CreateGroupForm` becomes the pure-presentation form. `components/` + `api/` are always present; `hooks/`, `schemas/`, `store/`, `types/`, `utils/` appear as the feature needs them.
+The container role sits on the screen that composes the form: `CreateGroupForm` owns `useForm` and `CreateGroupFields` renders it. `components/` + `api/` are always present; `hooks/`, `schemas/`, `store/`, `types/`, `utils/` appear as the feature needs them.
 
 ## Tests
 
@@ -98,7 +100,7 @@ Four layers, all kept:
 3. **React Testing Library** — component behaviour against the real API in-process (`hc<AppType>('', { fetch: app.request.bind(app) })`), no fake client.
 4. **Playwright** — real browser + real API. This is the layer that catches an API 4xx shown as a browser 500. Specs live in `apps/web/e2e/` and run via `vp run test:e2e` (boots web + API through the web start plugin).
 
-Arrange / Act / Assert separated by a blank line. New specs use `describe` / `it`. Existing `test()` dies on the retrofit ticket. No browser suite as the _only_ contract: HTTP stays.
+Arrange / Act / Assert separated by a blank line. Specs use `describe` / `it`; no `test(` remains. No browser suite as the _only_ contract: HTTP stays.
 
 Spec file naming and placement are the rule in `CODING_STANDARDS.md`.
 
