@@ -18,10 +18,14 @@ export const InvitePage = ({ secret, session, client = groupsClient }: Props) =>
 
   useEffect(() => {
     setError('')
-    void client
-      .preview(secret)
-      .then(setPreview)
-      .catch((error: unknown) => setError(errorMessage(error, 'Invitation introuvable')))
+    const load = async () => {
+      try {
+        setPreview(await client.preview(secret))
+      } catch (error) {
+        setError(errorMessage(error, 'Invitation introuvable'))
+      }
+    }
+    void load()
   }, [client, secret])
 
   const join = async () => {

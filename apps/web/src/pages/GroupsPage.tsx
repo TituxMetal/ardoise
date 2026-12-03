@@ -36,10 +36,14 @@ export const GroupsPage = ({ client = groupsClient }: Props) => {
   })
 
   useEffect(() => {
-    void client
-      .list()
-      .then(setGroups)
-      .catch(() => setError('Impossible de lister les Groupes'))
+    const load = async () => {
+      try {
+        setGroups(await client.list())
+      } catch {
+        setError('Impossible de lister les Groupes')
+      }
+    }
+    void load()
   }, [client])
 
   const refresh = async () => {
