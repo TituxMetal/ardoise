@@ -5,17 +5,16 @@ import { balancesOf, notFound } from '~/shared/domain'
 import type { GroupDto } from './group.dto'
 import { groupHasMember, type Group, type GroupRepository } from '../domain'
 
-export type SlateView = {
-  execute: (userId: string, groupId: string) => Promise<GroupDto>
-}
+export type SlateView = (userId: string, groupId: string) => Promise<GroupDto>
 
-export const getSlate = (
-  groups: GroupRepository,
-  expenses: ExpenseRepository,
-  services: ServiceRepository,
-  paybacks: PaybackRepository
-): SlateView => ({
-  execute: async (userId: string, groupId: string) => {
+export const getSlate =
+  (
+    groups: GroupRepository,
+    expenses: ExpenseRepository,
+    services: ServiceRepository,
+    paybacks: PaybackRepository
+  ): SlateView =>
+  async (userId: string, groupId: string) => {
     const group = await groups.findById(groupId)
     if (!group || !groupHasMember(group, userId)) {
       throw notFound('Groupe introuvable')
@@ -28,7 +27,6 @@ export const getSlate = (
       userId
     )
   }
-})
 
 const toGroupDto = (
   group: Group,

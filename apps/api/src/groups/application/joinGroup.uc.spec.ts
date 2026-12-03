@@ -39,14 +39,12 @@ describe('joinGroup', () => {
   it('adds the User to the Group and returns the slate', async () => {
     const saved: Group[] = []
     const viewCalls: [string, string][] = []
-    const joins = joinGroup(repository(saved, potes()), {
-      execute: async (userId, groupId) => {
-        viewCalls.push([userId, groupId])
-        return slate()
-      }
+    const joins = joinGroup(repository(saved, potes()), async (userId, groupId) => {
+      viewCalls.push([userId, groupId])
+      return slate()
     })
 
-    const result = await joins.execute('u2', 'Bob', 'secret')
+    const result = await joins('u2', 'Bob', 'secret')
 
     expect(saved[0]?.members).toEqual([memberOf('u1', 'Léa'), memberOf('u2', 'Bob')])
     expect(viewCalls).toEqual([['u2', 'g1']])
@@ -55,9 +53,9 @@ describe('joinGroup', () => {
 
   it('leaves a single Member when the User already sits in the Group', async () => {
     const saved: Group[] = []
-    const joins = joinGroup(repository(saved, potes()), { execute: async () => slate() })
+    const joins = joinGroup(repository(saved, potes()), async () => slate())
 
-    const result = await joins.execute('u1', 'Léa', 'secret')
+    const result = await joins('u1', 'Léa', 'secret')
 
     expect(saved[0]?.members).toEqual([memberOf('u1', 'Léa')])
     expect(result).toEqual(slate())
@@ -65,9 +63,9 @@ describe('joinGroup', () => {
 
   it('refuses an unknown Invite secret without saving', async () => {
     const saved: Group[] = []
-    const joins = joinGroup(repository(saved, null), { execute: async () => slate() })
+    const joins = joinGroup(repository(saved, null), async () => slate())
 
-    const join = joins.execute('u2', 'Bob', 'inconnu')
+    const join = joins('u2', 'Bob', 'inconnu')
 
     await expect(join).rejects.toMatchObject({
       code: 'NOT_FOUND',

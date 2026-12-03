@@ -30,14 +30,12 @@ describe('createGroup', () => {
   it('saves the Group with the creator as first Member and returns the slate', async () => {
     const saved: Group[] = []
     const viewCalls: [string, string][] = []
-    const groups = createGroup(repository(saved), {
-      execute: async (userId, groupId) => {
-        viewCalls.push([userId, groupId])
-        return slate()
-      }
+    const groups = createGroup(repository(saved), async (userId, groupId) => {
+      viewCalls.push([userId, groupId])
+      return slate()
     })
 
-    const result = await groups.execute('u1', 'Léa', '  Potes de Bob  ')
+    const result = await groups('u1', 'Léa', '  Potes de Bob  ')
 
     expect(saved).toHaveLength(1)
     expect(saved[0]?.name.value).toBe('Potes de Bob')
@@ -48,9 +46,9 @@ describe('createGroup', () => {
 
   it('refuses a blank name without saving', async () => {
     const saved: Group[] = []
-    const groups = createGroup(repository(saved), { execute: async () => slate() })
+    const groups = createGroup(repository(saved), async () => slate())
 
-    const create = groups.execute('u1', 'Léa', '   ')
+    const create = groups('u1', 'Léa', '   ')
 
     await expect(create).rejects.toMatchObject({
       code: 'INVALID_DATA',

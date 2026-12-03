@@ -50,7 +50,7 @@ describe('paybackMutation.create', () => {
     const calls: string[] = []
     const mutation = paybackMutation(repo({ saved }), viewFixture(calls, createSlate()))
 
-    const result = await mutation.create.execute('u2', 'g1', {
+    const result = await mutation.create('u2', 'g1', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -73,7 +73,7 @@ describe('paybackMutation.create', () => {
     const saved: Payback[] = []
     const mutation = paybackMutation(repo({ saved }), viewFixture([], createSlate()))
 
-    const create = mutation.create.execute('u2', 'g1', {
+    const create = mutation.create('u2', 'g1', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -88,7 +88,7 @@ describe('paybackMutation.create', () => {
     const saved: Payback[] = []
     const mutation = paybackMutation(repo({ saved }), viewFixture([], createSlate()))
 
-    const create = mutation.create.execute('u2', 'g1', {
+    const create = mutation.create('u2', 'g1', {
       debtorId: 'u9',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -109,7 +109,7 @@ describe('paybackMutation.update', () => {
     const calls: string[] = []
     const mutation = paybackMutation(repo({ updated }), viewFixture(calls, editSlate()))
 
-    const result = await mutation.update.execute('u1', 'g1', 'p1', {
+    const result = await mutation.update('u1', 'g1', 'p1', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -133,7 +133,7 @@ describe('paybackMutation.update', () => {
     const updated: Payback[] = []
     const mutation = paybackMutation(repo({ updated }), viewFixture([], editSlate()))
 
-    await mutation.update.execute('u1', 'g1', 'p1', {
+    await mutation.update('u1', 'g1', 'p1', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -147,7 +147,7 @@ describe('paybackMutation.update', () => {
     const updated: Payback[] = []
     const mutation = paybackMutation(repo({ updated }), viewFixture([], editSlate()))
 
-    const update = mutation.update.execute('u1', 'g1', 'p1', {
+    const update = mutation.update('u1', 'g1', 'p1', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -162,7 +162,7 @@ describe('paybackMutation.update', () => {
     const updated: Payback[] = []
     const mutation = paybackMutation(repo({ updated }), viewFixture([], editSlate()))
 
-    const update = mutation.update.execute('u1', 'g1', 'inconnu', {
+    const update = mutation.update('u1', 'g1', 'inconnu', {
       debtorId: 'u2',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -180,7 +180,7 @@ describe('paybackMutation.update', () => {
     const updated: Payback[] = []
     const mutation = paybackMutation(repo({ updated }), viewFixture([], editSlate()))
 
-    const update = mutation.update.execute('u1', 'g1', 'p1', {
+    const update = mutation.update('u1', 'g1', 'p1', {
       debtorId: 'u9',
       creditorId: 'u1',
       day: '2026-08-31',
@@ -201,7 +201,7 @@ describe('paybackMutation.delete', () => {
     const calls: string[] = []
     const mutation = paybackMutation(repo({ deleted }), viewFixture(calls, editSlate()))
 
-    const result = await mutation.delete.execute('u1', 'g1', 'p1')
+    const result = await mutation.delete('u1', 'g1', 'p1')
 
     expect(deleted).toEqual(['p1'])
     expect(calls).toEqual(['u1:g1', 'u1:g1'])
@@ -212,7 +212,7 @@ describe('paybackMutation.delete', () => {
     const deleted: string[] = []
     const mutation = paybackMutation(repo({ deleted }), viewFixture([], editSlate()))
 
-    const remove = mutation.delete.execute('u1', 'g1', 'inconnu')
+    const remove = mutation.delete('u1', 'g1', 'inconnu')
 
     await expect(remove).rejects.toMatchObject({
       code: 'NOT_FOUND',

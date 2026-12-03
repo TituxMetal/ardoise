@@ -17,7 +17,7 @@ export const createPaybacksRoutes = (paybacks: PaybackRepository, view: SlateVie
 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .post('/:groupId/paybacks', validateBody(paybackBody), async c => {
-      const group = await mutation.create.execute(
+      const group = await mutation.create(
         c.get('userId'),
         c.req.param('groupId'),
         c.req.valid('json')
@@ -26,7 +26,7 @@ export const createPaybacksRoutes = (paybacks: PaybackRepository, view: SlateVie
     })
     .patch('/:groupId/paybacks/:id', validateBody(paybackBody), async c =>
       c.json(
-        await mutation.update.execute(
+        await mutation.update(
           c.get('userId'),
           c.req.param('groupId'),
           c.req.param('id'),
@@ -35,8 +35,6 @@ export const createPaybacksRoutes = (paybacks: PaybackRepository, view: SlateVie
       )
     )
     .delete('/:groupId/paybacks/:id', async c =>
-      c.json(
-        await mutation.delete.execute(c.get('userId'), c.req.param('groupId'), c.req.param('id'))
-      )
+      c.json(await mutation.delete(c.get('userId'), c.req.param('groupId'), c.req.param('id')))
     )
 }

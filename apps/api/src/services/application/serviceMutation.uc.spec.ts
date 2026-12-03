@@ -47,7 +47,7 @@ describe('serviceMutation.create', () => {
     const calls: string[] = []
     const mutation = serviceMutation(repo({ saved }), viewFixture(calls, slateFixture()))
 
-    const result = await mutation.create.execute('u1', 'g1', {
+    const result = await mutation.create('u1', 'g1', {
       label: '  Babysitting  ',
       day: '2026-08-15',
       amount: 50,
@@ -73,7 +73,7 @@ describe('serviceMutation.create', () => {
     const saved: Service[] = []
     const mutation = serviceMutation(repo({ saved }), viewFixture([], slateFixture()))
 
-    await mutation.create.execute('u1', 'g1', {
+    await mutation.create('u1', 'g1', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -87,7 +87,7 @@ describe('serviceMutation.create', () => {
     const saved: Service[] = []
     const mutation = serviceMutation(repo({ saved }), viewFixture([], slateFixture()))
 
-    const create = mutation.create.execute('u1', 'g1', {
+    const create = mutation.create('u1', 'g1', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -106,7 +106,7 @@ describe('serviceMutation.create', () => {
     const saved: Service[] = []
     const mutation = serviceMutation(repo({ saved }), viewFixture([], slateFixture()))
 
-    const create = mutation.create.execute('u1', 'g1', {
+    const create = mutation.create('u1', 'g1', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -125,7 +125,7 @@ describe('serviceMutation.create', () => {
     const saved: Service[] = []
     const mutation = serviceMutation(repo({ saved }), viewFixture([], slateFixture()))
 
-    const create = mutation.create.execute('u1', 'g1', {
+    const create = mutation.create('u1', 'g1', {
       label: '  ',
       day: '2026-08-15',
       amount: 50,
@@ -146,7 +146,7 @@ describe('serviceMutation.update', () => {
       viewFixture(calls, slateFixture())
     )
 
-    const result = await mutation.update.execute('u1', 'g1', 's1', {
+    const result = await mutation.update('u1', 'g1', 's1', {
       label: 'Babysitting long',
       day: '2026-08-16',
       amount: 60,
@@ -176,7 +176,7 @@ describe('serviceMutation.update', () => {
       viewFixture([], slateFixture())
     )
 
-    await mutation.update.execute('u1', 'g1', 's1', {
+    await mutation.update('u1', 'g1', 's1', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -193,7 +193,7 @@ describe('serviceMutation.update', () => {
       viewFixture([], slateFixture())
     )
 
-    const update = mutation.update.execute('u1', 'g1', 'inconnu', {
+    const update = mutation.update('u1', 'g1', 'inconnu', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -214,7 +214,7 @@ describe('serviceMutation.update', () => {
       viewFixture([], slateFixture())
     )
 
-    const update = mutation.update.execute('u1', 'g1', 's1', {
+    const update = mutation.update('u1', 'g1', 's1', {
       label: 'Babysitting',
       day: '2026-08-15',
       amount: 50,
@@ -238,7 +238,7 @@ describe('serviceMutation.delete', () => {
       viewFixture(calls, slateFixture())
     )
 
-    const result = await mutation.delete.execute('u1', 'g1', 's1')
+    const result = await mutation.delete('u1', 'g1', 's1')
 
     expect(deleted).toEqual(['s1'])
     expect(calls).toEqual(['u1:g1', 'u1:g1'])
@@ -252,7 +252,7 @@ describe('serviceMutation.delete', () => {
       viewFixture([], slateFixture())
     )
 
-    const remove = mutation.delete.execute('u1', 'g1', 'inconnu')
+    const remove = mutation.delete('u1', 'g1', 'inconnu')
 
     await expect(remove).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -268,7 +268,7 @@ describe('serviceMutation.delete', () => {
       viewFixture([], slateFixture())
     )
 
-    const remove = mutation.delete.execute('u1', 'g1', 's1')
+    const remove = mutation.delete('u1', 'g1', 's1')
 
     await expect(remove).rejects.toMatchObject({
       code: 'NOT_FOUND',

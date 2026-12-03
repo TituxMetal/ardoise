@@ -17,17 +17,17 @@ export const createGroupsRoutes = (groups: GroupRepository, view: SlateView) => 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .post('/', validateBody(groupNameBody), async c => {
       const { name } = c.req.valid('json')
-      const group = await createGroupUseCase.execute(c.get('userId'), c.get('userName'), name)
+      const group = await createGroupUseCase(c.get('userId'), c.get('userName'), name)
       return c.json(group, 201)
     })
-    .get('/', async c => c.json(await listGroupsUseCase.execute(c.get('userId'))))
-    .get('/:id', async c => c.json(await view.execute(c.get('userId'), c.req.param('id'))))
+    .get('/', async c => c.json(await listGroupsUseCase(c.get('userId'))))
+    .get('/:id', async c => c.json(await view(c.get('userId'), c.req.param('id'))))
     .patch('/:id', validateBody(groupNameBody), async c => {
       const { name } = c.req.valid('json')
-      return c.json(await renameGroupUseCase.execute(c.get('userId'), c.req.param('id'), name))
+      return c.json(await renameGroupUseCase(c.get('userId'), c.req.param('id'), name))
     })
     .delete('/:id', async c => {
-      await leaveGroupUseCase.execute(c.get('userId'), c.req.param('id'))
+      await leaveGroupUseCase(c.get('userId'), c.req.param('id'))
       return c.body(null, 204)
     })
 }

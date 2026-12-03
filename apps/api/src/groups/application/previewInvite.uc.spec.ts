@@ -27,7 +27,7 @@ describe('previewInvite', () => {
     )
     const preview = previewInvite(repository(group))
 
-    await expect(preview.execute('secret')).resolves.toEqual({
+    await expect(preview('secret')).resolves.toEqual({
       name: 'Potes de Bob',
       memberCount: 2
     })
@@ -36,7 +36,7 @@ describe('previewInvite', () => {
   it('refuses an unknown Invite secret', async () => {
     const preview = previewInvite(repository(null))
 
-    await expect(preview.execute('inconnu')).rejects.toMatchObject({
+    await expect(preview('inconnu')).rejects.toMatchObject({
       code: 'NOT_FOUND',
       message: 'Invitation introuvable'
     })

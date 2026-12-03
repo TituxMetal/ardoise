@@ -88,14 +88,14 @@ export const seedDemoData = async (deps: DemoSeedDeps): Promise<DemoSeedOutcome>
   group.inviteSecret = DEMO_INVITE_SECRET
   await deps.groups.save(group)
 
-  await joinGroup(deps.groups, deps.view).execute(bob.id, bob.name, DEMO_INVITE_SECRET)
+  await joinGroup(deps.groups, deps.view)(bob.id, bob.name, DEMO_INVITE_SECRET)
 
   const createExpense = expenseMutation(deps.expenses, deps.view).create
   const createService = serviceMutation(deps.services, deps.view).create
   const createPayback = paybackMutation(deps.paybacks, deps.view).create
 
   for (const expense of DEMO_EXPENSES) {
-    await createExpense.execute(memberIds[expense.payer], group.id, {
+    await createExpense(memberIds[expense.payer], group.id, {
       label: expense.label,
       day: DEMO_DAY,
       amount: expense.amount,
@@ -104,7 +104,7 @@ export const seedDemoData = async (deps: DemoSeedDeps): Promise<DemoSeedOutcome>
     })
   }
 
-  await createService.execute(memberIds[DEMO_SERVICE.provider], group.id, {
+  await createService(memberIds[DEMO_SERVICE.provider], group.id, {
     label: DEMO_SERVICE.label,
     day: DEMO_DAY,
     amount: DEMO_SERVICE.amount,
@@ -114,12 +114,12 @@ export const seedDemoData = async (deps: DemoSeedDeps): Promise<DemoSeedOutcome>
 
   // The Payback is read against the Balances the writes above derived, so the
   // cap rule holds it inside what the Debtor owes and the Creditor is owed.
-  await createPayback.execute(memberIds[DEMO_PAYBACK.debtor], group.id, {
+  await createPayback(memberIds[DEMO_PAYBACK.debtor], group.id, {
     debtorId: memberIds[DEMO_PAYBACK.debtor],
     creditorId: memberIds[DEMO_PAYBACK.creditor],
     amount: DEMO_PAYBACK.amount,
     day: DEMO_DAY
   })
 
-  return { seeded: true, slate: await deps.view.execute(lea.id, group.id) }
+  return { seeded: true, slate: await deps.view(lea.id, group.id) }
 }
