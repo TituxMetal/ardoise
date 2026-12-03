@@ -45,7 +45,7 @@ No `class`. No `function` keyword. A use case is `export const createPayback = (
 - Every file carries its role suffix (table in `CODING_STANDARDS.md`). No per-role subfolders: the layer folder says the layer, the suffix says the role.
 - Every folder exposes an `index.ts` barrel. Imports cross folders through the barrel, never a member file. Within a vocabulary, layers import each other with a single relative `../` through the target layer's barrel (`import { groupCreate } from '../domain'`), never the `~/<vocabulary>` alias; siblings import relatively (`./`). Cross-vocabulary imports go through the alias barrel (`~/expenses/domain`, `~/shared/application`).
 
-HTTP English, bijection with `CONTEXT.md`:
+HTTP English, bijection with `GLOSSARY.md`:
 
 | Term    | Resource   |
 | ------- | ---------- |
@@ -108,6 +108,6 @@ Spec file naming and placement are the rule in `CODING_STANDARDS.md`.
 - Component files PascalCase (`GroupPage.tsx`); exported type identifiers PascalCase (`Group`, `GroupSummary`); module files camelCase + role suffix. PascalCase is never a function file.
 - Function modules camelCase with a role suffix when the role exists.
 - Aliases: `~`, `~ui`, `~features`, `api/*`. Imports carry no extension.
-- Identifiers: per the language rule in `CONTEXT.md` (`## Language`). No accents.
+- Identifiers: per the language rule in `GLOSSARY.md` (`## Language`). No accents.
 
 Oxfmt formats. Do not hand-restyle.

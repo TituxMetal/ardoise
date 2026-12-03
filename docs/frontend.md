@@ -10,7 +10,7 @@ Dark theme only. Light theme is a defect.
 
 ## Constraints already decided
 
-- Language follows the single rule in `CONTEXT.md` (`## Language`): this app's
+- Language follows the single rule in `GLOSSARY.md` (`## Language`): this app's
   visible strings are its French carve-out; the identifiers behind them follow
   that rule too.
 - Amounts display as euros (`12,50 €`); storage is cents.
