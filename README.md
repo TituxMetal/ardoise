@@ -4,17 +4,30 @@ Expenses, services and paybacks between friends, organised in groups.
 
 ## Development
 
+Prerequisites: Bun 1.3.14 (`devEngines.packageManager` downloads it) and the Vite+
+CLI, which provides `vp`.
+
 ```bash
-bun install
-vp dev
+vp install                            # the workspace, plus the generated Prisma client
+cd apps/api && vp run prisma:migrate  # creates or updates the local SQLite database
+cd ../.. && vp dev
 ```
 
 `vp dev` boots the web app (Vite, http://localhost:1337) and the API (Hono, http://localhost:3000). The web app proxies `/api` to the API.
 
+`apps/api/.env` is optional: `DATABASE_URL` falls back to `file:prisma/dev.db` and
+the auth secret to a development default. Copy `apps/api/.env.example` to override
+it.
+
 ```bash
-vp test
-vp check
+vp check                                      # format, lint, types
+vp test                                       # unit and component specs
+vp run --no-cache check:spec-coverage --all   # every source file has its mirror spec
 ```
+
+`vp run test:e2e` runs the Playwright suite; it needs the Chromium install
+(`vp exec playwright install chromium`) and a migrated database. `vp run ready`
+chains check, test and build.
 
 ## Deployment
 
