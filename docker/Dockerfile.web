@@ -16,8 +16,8 @@ COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 
-# Install scripts are skipped: the root `prepare` is the workstation `vp config` step (git
-# hooks and agent integration), which a build container has no use for.
+# Install scripts are skipped: the root `prepare` configures a workstation (git hooks, agent
+# integration, the generated Prisma client), which a build container has no use for.
 RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY . .

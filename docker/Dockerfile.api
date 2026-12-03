@@ -16,8 +16,8 @@ COPY apps/web/package.json apps/web/
 
 # Dev dependencies stay installed on purpose: the prisma CLI is a devDependency of
 # apps/api and docker/start.sh runs `prisma migrate deploy` at every boot. Install
-# scripts are skipped: the root `prepare` is the workstation `vp config` step (it needs
-# git), and the Prisma engine download is done explicitly below.
+# scripts are skipped: the root `prepare` is the workstation step (it needs git), and the
+# Prisma client is generated explicitly below, with its engine downloaded on demand.
 RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY . .
