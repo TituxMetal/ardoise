@@ -47,6 +47,9 @@ export const SlateEntryFields = <TSubject extends 'payerId' | 'providerId'>({
   article,
   definiteArticle
 }: SlateEntryFieldsProps<TSubject>) => {
+  // The form is generic over the two vocabularies' inputs, so react-hook-form resolves
+  // `message` through a conditional type the generic never closes: the cast states the
+  // `string | undefined` a zod resolver always produces.
   const labelError = form.formState.errors.label?.message as string | undefined
   const dayError = form.formState.errors.day?.message as string | undefined
   const amountError = form.formState.errors.amount?.message as string | undefined

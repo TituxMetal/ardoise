@@ -31,6 +31,8 @@ export const app = new Hono()
 
 const resolvePath = async (path: string): Promise<Route> => {
   const response = await app.fetch(new Request(path))
+  // The in-browser app is the Route union's only producer, so the JSON it answers with is
+  // that union again; this is where the encoded form becomes typed.
   return (await response.json()) as Route
 }
 
@@ -45,15 +47,14 @@ export const useRoute = (): Route | null => {
   const [route, setRoute] = useState<Route | null>(null)
   useEffect(() => {
     let disposed = false
-    const onChange = () => {
+    const onChange = async () => {
       const path = window.location.pathname
-      void resolvePath(path).then(next => {
-        if (!disposed && window.location.pathname === path) {
-          setRoute(next)
-        }
-      })
+      const next = await resolvePath(path)
+      if (!disposed && window.location.pathname === path) {
+        setRoute(next)
+      }
     }
-    onChange()
+    void onChange()
     listeners.add(onChange)
     window.addEventListener('popstate', onChange)
     return () => {

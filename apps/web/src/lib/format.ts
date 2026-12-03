@@ -17,6 +17,8 @@ const MONTHS = [
 ]
 
 /** The first two characters of the first name, uppercased, for an avatar. */
+// `split` always yields at least one element, so the first word is defined; the assertion
+// says so to TypeScript, which cannot see through the indexing here.
 export const initials = (name: string) => name.split(' ')[0]!.slice(0, 2).toUpperCase()
 
 /** An ISO day ("2026-08-18") as a French day label ("18 août"). */

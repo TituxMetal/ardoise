@@ -21,10 +21,13 @@ export const unwrap = async <T>(response: {
   json: () => Promise<T>
 }): Promise<T> => {
   if (!response.ok) {
+    // `json()` is untyped at this boundary; the API's error filter always answers
+    // `{ message }`, and any other shape falls back to the sentence below.
     const body = (await response.json().catch(() => null)) as { message?: string } | null
     throw new Error(body?.message ?? 'Réponse inattendue du serveur')
   }
   if (response.status === 204) {
+    // A 204 carries no body, so the caller's T is the emptiness it asked for.
     return undefined as T
   }
   return await response.json()

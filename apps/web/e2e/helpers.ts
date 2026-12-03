@@ -64,12 +64,16 @@ export const captureInviteWrites = (page: Page) =>
         }
       }
     })
+    // The init script runs in the page, outside this module's scope: globalThis is the only
+    // place the two halves can meet, and it is untyped by definition.
     ;(globalThis as { __inviteWrites?: string[] }).__inviteWrites = writes
   })
 
 export const copyInvite = async (page: Page) => {
   await page.getByRole('button', { name: 'Copier le lien d’Invitation' }).click()
   return page.evaluate(
+    // Same boundary read from the other side: the browser global, re-typed to the shape the
+    // init script wrote.
     () => (globalThis as { __inviteWrites?: string[] }).__inviteWrites?.at(-1) ?? ''
   )
 }
