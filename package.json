@@ -11,7 +11,7 @@
   "scripts": {
     "ready": "vp check && vp test && vp run -r build",
     "check:spec-coverage": "bun run tools/checkSpecCoverage.ts",
-    "prepare": "vp config",
+    "prepare": "vp config && bun run --filter api prisma:generate",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
