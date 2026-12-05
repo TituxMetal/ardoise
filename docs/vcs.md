@@ -13,6 +13,7 @@ expected. Not freely relaxable: changing one means changing its consumer.
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Triage labels and their three families       | the triage skill, `docs/agents/triage-labels.md`                                         |
 | A milestone carries the workflow unit's slug | it replaces `docs/agents/workflow/<slug>.md`; dropping milestones reinstitutes that file |
+| Rebase-merge into `main`; never squash       | the merging subagent of `implement-spec`                                                 |
 
 **Tier 2 — convention only.** Wording and habits, relaxable as the project learns.
 
@@ -46,6 +47,19 @@ feature(groups): allow renaming a group
 The title is the issue's title when there is one. The body has three parts: what
 changes, why, and how it was verified. The last line is `Closes #<number>` when the
 pull request closes an issue, and the body simply ends when it does not.
+
+## History
+
+The work commits are the record of how the work happened, so no step in the chain may
+erase one.
+
+The pull request merges by **rebase-merge**. An agent merging a ticket branch — the
+merging subagent of `implement-spec`, and any future equivalent — never squashes that
+branch and never force-pushes its own: the final rebase-merge only replays commits that
+still exist.
+
+Merge commits stay deliberate rather than routine. The only two in the history are both
+the `FORK-ardoise` archive import, which is what deliberate looks like.
 
 ## Assignee
 
