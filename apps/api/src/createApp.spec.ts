@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
+import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { createApp } from './createApp'
 

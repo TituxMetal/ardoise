@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApiDeps, createApp } from 'api/createApp'
-import { defaultDemoSettings } from 'api/demo/domain'
+import { defaultDemoSettings } from 'api/shared/domain'
 import {
   seedDemoData,
   type Auth,
