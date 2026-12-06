@@ -26,9 +26,10 @@ export type DemoResetGate = {
  * requests cannot reset twice over SQLite.
  *
  * Three instants live here, never on disk. `windowStart` is when the demo's freshness
- * began — the last Reset, or the first request this process served, so a restart
- * seeds an empty table and leaves a populated demo alone. `lastResetAt` is what the
- * panel is told, and stays `null` until a Reset really ran. `lastPressAt` is the
+ * began — the last Reset, or the moment this gate was built, so an instance that
+ * booted, seeded and then saw no traffic for longer than the TTL resets on the first
+ * request rather than serving the stale dataset it booted with. `lastResetAt` is what
+ * the panel is told, and stays `null` until a Reset really ran. `lastPressAt` is the
  * button's own clock, and the interval is read against it alone: the interval guards
  * presses, not Resets, so a press that arrives behind the lazy Reset — the request
  * that noticed the stale demo reset it before the route answered — is not refused by
@@ -36,7 +37,7 @@ export type DemoResetGate = {
  * holding the demo hostage either.
  */
 export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoResetGate => {
-  let windowStart: Date | null = null
+  let windowStart: Date = settings.now()
   let lastResetAt: Date | null = null
   let lastPressAt: Date | null = null
   let queue: Promise<unknown> = Promise.resolve()
@@ -57,10 +58,6 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
           return
         }
         const now = settings.now()
-        if (windowStart === null) {
-          windowStart = now
-          return
-        }
         if (!demoResetElapsed(windowStart, now, settings.resetTtlMs)) {
           return
         }

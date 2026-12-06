@@ -23,19 +23,8 @@ const createGate = (start: string, overrides: Partial<DemoSettings> = {}) => {
 }
 
 describe('demoResetGate', () => {
-  it('starts the freshness window on the first request instead of resetting a demo it knows nothing about', async () => {
+  it('starts the freshness window when it is built, not when the first request arrives', async () => {
     const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
-
-    await gate.observe()
-    advance(23 * HOUR)
-    await gate.observe()
-
-    expect(reset).not.toHaveBeenCalled()
-  })
-
-  it('resets on the first request that finds the demo older than its TTL, not a moment before', async () => {
-    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
-    await gate.observe()
 
     advance(24 * HOUR - 1)
     await gate.observe()
@@ -47,14 +36,15 @@ describe('demoResetGate', () => {
     expect(gate.lastResetAt()).toEqual(new Date('2026-12-07T10:00:00.000Z'))
   })
 
-  it('resets once when two requests notice at the same time', async () => {
+  it('resets on the first request after a demo left untouched past its TTL, so it never looks abandoned', async () => {
     const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
-    await gate.observe()
-    advance(24 * HOUR)
 
-    await Promise.all([gate.observe(), gate.observe()])
+    // The instance booted and seeded, then nobody came for longer than the window.
+    advance(24 * HOUR + 1)
+    await gate.observe()
 
     expect(reset).toHaveBeenCalledTimes(1)
+    expect(gate.lastResetAt()).toEqual(new Date('2026-12-07T10:00:00.001Z'))
   })
 
   it('holds no Reset instant until one has run', async () => {
@@ -65,6 +55,16 @@ describe('demoResetGate', () => {
     await gate.observe()
 
     expect(gate.lastResetAt()).toBeNull()
+  })
+
+  it('resets once when two requests notice at the same time', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.observe()
+    advance(24 * HOUR)
+
+    await Promise.all([gate.observe(), gate.observe()])
+
+    expect(reset).toHaveBeenCalledTimes(1)
   })
 
   it('refuses the button inside its own interval and names the instant to retry', async () => {
