@@ -11,10 +11,11 @@ export const createAuthOptions = (prisma: PrismaClient) => ({
   emailAndPassword: {
     enabled: true
   },
-  // The Vite dev server origin stays trusted in every environment: local browsers only
-  // talk to :1337 while BETTER_AUTH_URL points at the API. better-auth appends the
-  // baseURL origin itself, so the public origin needs no entry here.
-  trustedOrigins: ['http://localhost:1337']
+  // The origin the browser reaches the web app on stays trusted in every environment:
+  // local browsers only talk to the Vite server while BETTER_AUTH_URL points at the API.
+  // better-auth appends the baseURL origin itself, so the public origin needs no entry
+  // here. The end-to-end suite runs its web server on another port and moves this with it.
+  trustedOrigins: [process.env.WEB_ORIGIN ?? 'http://localhost:1337']
 })
 
 export const createAuth = (prisma: PrismaClient): Auth & AuthSignUp => {
