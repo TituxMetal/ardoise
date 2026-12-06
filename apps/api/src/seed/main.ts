@@ -1,11 +1,14 @@
 import { seedDemoData } from '~/shared/application'
+import { demoSettingsFrom } from '~/demo/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { createApiDeps } from '~/createApp'
 
+// The seed entry point reads the environment the same way the API's does.
+const demoSettings = demoSettingsFrom(process.env)
 const prisma = createPrismaClient()
 const outcome = await seedDemoData({
-  ...createApiDeps(prisma),
-  signUp: createAuth(prisma).signUp
+  ...createApiDeps(prisma, demoSettings),
+  signUp: createAuth(prisma, demoSettings).signUp
 })
 
 if (outcome.seeded) {
