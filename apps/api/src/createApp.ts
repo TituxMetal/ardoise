@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
-import type { Auth } from '~/shared/application'
+import type { Auth, AuthSignIn } from '~/shared/application'
 import { prismaDemoAdapter } from '~/demo/infrastructure'
 import { createDemoRoutes } from '~/demo/presentation'
 import { prismaExpenseAdapter } from '~/expenses/infrastructure'
@@ -53,7 +53,7 @@ export const createApiDeps = (
  */
 export const createApp = (
   prisma: PrismaClient = createPrismaClient(),
-  auth: Auth = createAuth(prisma),
+  auth: Auth & AuthSignIn = createAuth(prisma),
   demoSettings: DemoSettings = defaultDemoSettings
 ) => {
   const { groups, expenses, services, paybacks, users, view, demo } = createApiDeps(
@@ -74,7 +74,7 @@ export const createApp = (
     .route('/groups', createServicesRoutes(services, view))
     .route('/groups', createPaybacksRoutes(paybacks, view))
     .route('/invites', createInvitesRoutes(groups, view))
-    .route('/demo', createDemoRoutes({ users, demo }, demoSettings))
+    .route('/demo', createDemoRoutes({ users, demo, signIn: auth.signIn }, demoSettings))
     .route('/users', createUsersRoutes(users))
 }
 export type AppType = ReturnType<typeof createApp>

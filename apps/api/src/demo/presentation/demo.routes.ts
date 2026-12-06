@@ -1,6 +1,10 @@
 import { Hono } from 'hono'
 import type { DemoSettings } from '../domain'
-import { demoStatus, type DemoStatusDeps } from '../application'
+import { demoStatus, type DemoStatusDeps, type DemoSwitchDeps } from '../application'
+import { createDemoSessionsRoutes } from './demoSessions.routes'
+
+/** What the demo surface reads and writes: the panel's status and the switch. */
+export type DemoRoutesDeps = DemoStatusDeps & DemoSwitchDeps
 
 /**
  * The demo surface, and the one signal the web reads: outside demo mode every
@@ -10,7 +14,7 @@ import { demoStatus, type DemoStatusDeps } from '../application'
  * surface is, and it is public: the sign-in card hides the registration path
  * before any session exists.
  */
-export const createDemoRoutes = (deps: DemoStatusDeps, demoSettings: DemoSettings) => {
+export const createDemoRoutes = (deps: DemoRoutesDeps, demoSettings: DemoSettings) => {
   const status = demoStatus(deps)
 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
@@ -25,4 +29,5 @@ export const createDemoRoutes = (deps: DemoStatusDeps, demoSettings: DemoSetting
       // been no Reset in this process, and the contract answers `null`.
       return c.json(await status(null))
     })
+    .route('/', createDemoSessionsRoutes(deps))
 }
