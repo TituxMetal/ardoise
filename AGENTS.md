@@ -118,6 +118,7 @@ Language, files, tests, no `class`: `CODING_STANDARDS.md`. Shape: `docs/architec
 | `docs/architecture.md` | the project       | the product's shape and constraints                       |
 | `docs/agents/`         | the project       | tracker, labels, domain rules, Prisma, adoption scorecard |
 | `docs/ideation/`       | `ce-ideate`       | ranked directions, when they have lasting value           |
+| `docs/research/`       | `research`        | a dated note settling a question against the source       |
 | `docs/solutions/`      | `ce-compound`     | a recurring problem and its fix                           |
 | `docs/deployment.md`   | the project       | the deploy runbook                                        |
 | `docs/vcs.md`          | the project       | Git and GitHub rules                                      |
