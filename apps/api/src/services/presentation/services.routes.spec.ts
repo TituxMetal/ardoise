@@ -93,13 +93,19 @@ const paybackDaySql = readFileSync(
   ),
   'utf8'
 )
+const demoFlagsSql = readFileSync(
+  fileURLToPath(
+    new URL('../../../prisma/migrations/20261206171512_demo_flags/migration.sql', import.meta.url)
+  ),
+  'utf8'
+)
 
 const createTestApp = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
   await sqlite.executeMultiple(
-    `${sessionSql}\n${groupSql}\n${groupSecretSql}\n${expenseSql}\n${serviceSql}\n${paybackSql}\n${renameSql}\n${expenseColumnSql}\n${inviteSecretSql}\n${groupIdSql}\n${paybackDaySql}`
+    `${sessionSql}\n${groupSql}\n${groupSecretSql}\n${expenseSql}\n${serviceSql}\n${paybackSql}\n${renameSql}\n${expenseColumnSql}\n${inviteSecretSql}\n${groupIdSql}\n${paybackDaySql}\n${demoFlagsSql}`
   )
   sqlite.close()
   return createApp(createPrismaClient(url))

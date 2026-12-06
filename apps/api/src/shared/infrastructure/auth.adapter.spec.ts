@@ -1,5 +1,5 @@
 import { createClient } from '@libsql/client'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,18 +9,20 @@ import type { Auth } from '../application'
 import { createAuth, createAuthOptions } from './auth.adapter'
 import { createPrismaClient } from './prisma.client'
 
-const sessionSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260815130000_session_user/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
+// Every migration, in order: better-auth writes the User and Account tables it
+// finds, so the schema has to be the one the running database serves.
+const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
+const migrationsSql = readdirSync(migrationsDir)
+  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
+  .sort()
+  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
+  .join('\n')
 
 const createTestPrisma = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-auth-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(sessionSql)
+  await sqlite.executeMultiple(migrationsSql)
   sqlite.close()
   return createPrismaClient(url)
 }
