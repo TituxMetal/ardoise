@@ -8,8 +8,12 @@ const groupNameBody = z.object({
   name: z.string()
 })
 
-export const createGroupsRoutes = (groups: GroupRepository, view: SlateView) => {
-  const createGroupUseCase = createGroup(groups, view)
+export const createGroupsRoutes = (
+  groups: GroupRepository,
+  view: SlateView,
+  isDemoAccount: (userId: string) => Promise<boolean>
+) => {
+  const createGroupUseCase = createGroup(groups, view, isDemoAccount)
   const listGroupsUseCase = listGroups(groups)
   const renameGroupUseCase = renameGroup(groups)
   const leaveGroupUseCase = leaveGroup(groups)

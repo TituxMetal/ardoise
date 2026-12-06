@@ -128,7 +128,7 @@ const createTestSlate = async () => {
   const expenses = prismaExpenseAdapter(prisma)
   const services = prismaServiceAdapter(prisma)
   const paybacks = prismaPaybackAdapter(prisma)
-  const group = groupCreate(groupNameFrom('Potes de Bob'), memberOf('u1', 'Léa'))
+  const group = groupCreate(groupNameFrom('Potes de Bob'), memberOf('u1', 'Léa'), false)
   groupAddMember(group, memberOf('u2', 'Bob'))
   groupAddMember(group, memberOf('u3', 'Camille'))
   await groups.save(group)

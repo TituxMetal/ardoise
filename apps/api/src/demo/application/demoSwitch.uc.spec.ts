@@ -10,7 +10,8 @@ const fakeUsers = (demo: DemoAccountLookup[]): UserRepository => ({
   count: async () => demo.length,
   hasEmail: async () => false,
   listDemo: async () => demo.map(account => ({ ...account })),
-  findDemoById: async userId => demo.find(account => account.id === userId) ?? null
+  findDemoById: async userId => demo.find(account => account.id === userId) ?? null,
+  isDemoAccount: async userId => demo.some(account => account.id === userId)
 })
 
 const createSwitch = (demo: DemoAccountLookup[]) => {

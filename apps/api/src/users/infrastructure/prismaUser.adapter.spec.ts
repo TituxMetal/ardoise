@@ -111,6 +111,17 @@ describe('prismaUserAdapter', () => {
     expect(await adapter.findDemoById('no-such-user')).toBeNull()
   })
 
+  it('tells a Demo account from a real one, so Group creation can flag what it makes', async () => {
+    const prisma = await createTestDb()
+    await seed(prisma)
+    const adapter = prismaUserAdapter(prisma)
+    await prisma.user.update({ where: { id: 'u-bob' }, data: { isDemo: true } })
+
+    expect(await adapter.isDemoAccount('u-bob')).toBe(true)
+    expect(await adapter.isDemoAccount('u-lea')).toBe(false)
+    expect(await adapter.isDemoAccount('no-such-user')).toBe(false)
+  })
+
   it('reports whether a User holds an email', async () => {
     const prisma = await createTestDb()
     const adapter = prismaUserAdapter(prisma)

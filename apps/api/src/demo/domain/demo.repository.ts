@@ -14,15 +14,15 @@ export type DemoGroup = {
 }
 
 /**
- * The demo's own writes and reads on demo-ness, the flags the feature gates
- * itself with: the switch's allowlist and the Reset's delete set. Nothing here
- * reads a User by name or email — a Demo account is a flag, never a directory.
+ * The demo's own reads and writes on demo-ness, the flags the feature gates
+ * itself with: the switch's allowlist and the Reset's read set. Nothing here reads
+ * a User by name or email — a Demo account is a flag, never a directory. A Group's
+ * demo-ness is not written here: it is a fact of its creation, carried by the
+ * aggregate and saved with it.
  */
 export type DemoRepository = {
   /** Marks a User as a Demo account: the only identities a visitor may become. */
   markAccount: (userId: string) => Promise<void>
-  /** Marks a Group as a Demo Group: every one of them a Reset erases. */
-  markGroup: (groupId: string) => Promise<void>
   /** Every Demo Group with its Slate: the only data the panel's Balances use. */
   readGroups: () => Promise<DemoGroup[]>
 }

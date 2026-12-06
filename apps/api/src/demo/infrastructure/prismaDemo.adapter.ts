@@ -13,9 +13,6 @@ export const prismaDemoAdapter = (prisma: PrismaClient): DemoRepository => ({
   async markAccount(userId) {
     await prisma.user.update({ where: { id: userId }, data: { isDemo: true } })
   },
-  async markGroup(groupId) {
-    await prisma.group.update({ where: { id: groupId }, data: { isDemo: true } })
-  },
   // One read of the demo flag, its Groups and every Slate they hold: the panel
   // derives its Balances from this answer alone, never from a per-account Slate.
   async readGroups() {

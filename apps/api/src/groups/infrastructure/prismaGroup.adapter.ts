@@ -16,6 +16,7 @@ export const prismaGroupAdapter = (prisma: PrismaClient): GroupRepository => ({
           id: group.id,
           name: group.name.value,
           inviteSecret: group.inviteSecret,
+          isDemo: group.isDemo,
           members: {
             create: group.members.map(member => ({
               id: crypto.randomUUID(),

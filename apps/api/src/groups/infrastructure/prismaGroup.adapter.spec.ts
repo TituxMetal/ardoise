@@ -35,13 +35,23 @@ const potes = groupReconstitute(
   'g1',
   groupNameReconstitute('Potes de Bob'),
   [memberOf('u-lea', 'Léa'), memberOf('u-bob', 'Bob')],
-  'secret-1'
+  'secret-1',
+  false
+)
+/** The same Group potes, created by a Demo account: a Reset's delete set. */
+const demoPotes = groupReconstitute(
+  'g1',
+  groupNameReconstitute('Potes de Bob'),
+  [memberOf('u-lea', 'Léa'), memberOf('u-bob', 'Bob')],
+  'secret-1',
+  true
 )
 const coworkers = groupReconstitute(
   'g2',
   groupNameReconstitute('Collègues'),
   [memberOf('u-lea', 'Léa'), memberOf('u-camille', 'Camille')],
-  'secret-2'
+  'secret-2',
+  false
 )
 
 describe('prismaGroupAdapter', () => {
@@ -106,7 +116,8 @@ describe('prismaGroupAdapter', () => {
       'g1',
       groupNameReconstitute('Potes de Bob'),
       [memberOf('u-lea', 'Léa'), memberOf('u-bob', 'Bob'), memberOf('u-camille', 'Camille')],
-      'secret-1'
+      'secret-1',
+      false
     )
 
     await adapter.save(joined)
@@ -161,9 +172,8 @@ describe('prismaGroupAdapter', () => {
     await seedUser(prisma, 'u-bob', 'Bob')
     await seedUser(prisma, 'u-camille', 'Camille')
     const adapter = prismaGroupAdapter(prisma)
-    await adapter.save(potes)
+    await adapter.save(demoPotes)
     await adapter.save(coworkers)
-    await prisma.group.update({ where: { id: 'g1' }, data: { isDemo: true } })
     await prisma.expense.create({
       data: {
         id: 'e1',

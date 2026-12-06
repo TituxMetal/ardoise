@@ -18,6 +18,12 @@ export type UserRepository = {
    * cannot tell the two apart.
    */
   findDemoById: (userId: string) => Promise<DemoAccountLookup | null>
+  /**
+   * Whether a User is a Demo account, asked by Group creation: a Group a Demo
+   * account created is a Demo Group, and a Reset erases every one of them. A
+   * boolean, not the lookup above: nothing here reads the identity.
+   */
+  isDemoAccount: (userId: string) => Promise<boolean>
 }
 
 /**

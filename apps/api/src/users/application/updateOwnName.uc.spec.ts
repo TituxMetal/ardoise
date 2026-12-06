@@ -9,7 +9,8 @@ const repository = (renamed: Array<{ userId: string; name: string }> = []): User
   count: async () => 0,
   hasEmail: async () => false,
   listDemo: async () => [],
-  findDemoById: async () => null
+  findDemoById: async () => null,
+  isDemoAccount: async () => false
 })
 
 describe('updateOwnName', () => {
