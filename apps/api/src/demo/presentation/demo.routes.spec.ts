@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
 import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
 import { demoSeedOnBoot } from '~/demo/application'
-import type { GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 
 // Every migration, in order: the demo seed drives the adapters the running
@@ -18,6 +17,8 @@ const migrationsSql = readdirSync(migrationsDir)
   .sort()
   .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
   .join('\n')
+
+type Prisma = Awaited<ReturnType<typeof createDemoInstance>>['prisma']
 
 const createDemoInstance = async (demoSettings: DemoSettings) => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-demo-routes-'))
@@ -40,8 +41,17 @@ const createDemoInstance = async (demoSettings: DemoSettings) => {
 const demoMode: DemoSettings = { ...defaultDemoSettings, demoMode: true }
 const normalMode: DemoSettings = { ...defaultDemoSettings, demoMode: false }
 
-const memberId = (slate: GroupDto | null, name: string) =>
-  slate?.members.find(member => member.name === name)?.userId ?? ''
+const demoAccountId = async (prisma: Prisma, email: string) =>
+  (await prisma.user.findFirstOrThrow({ where: { email } })).id
+
+/** The ids the panel names, by the published Demo emails: some are in no Group at all. */
+const demoAccountIds = async (prisma: Prisma) => ({
+  bob: await demoAccountId(prisma, 'bob@ardoise.test'),
+  camille: await demoAccountId(prisma, 'camille@ardoise.test'),
+  lea: await demoAccountId(prisma, 'lea@ardoise.test'),
+  mina: await demoAccountId(prisma, 'mina@ardoise.test'),
+  nino: await demoAccountId(prisma, 'nino@ardoise.test')
+})
 
 const status = (app: ReturnType<typeof createApp>) => app.request('/demo/status')
 
@@ -66,17 +76,26 @@ describe('GET /demo/status', () => {
   })
 
   it('answers the Demo accounts with their derived Balances and the demo Groups', async () => {
-    const { app, deps } = await createDemoInstance(demoMode)
-    const outcome = await demoSeedOnBoot({ ...deps, demoMode: true })
-    const seeded = outcome.seeded ? outcome.slate : null
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
 
     const body = await demoAccountsOf(app)
 
     expect(body.accounts).toEqual([
-      { id: memberId(seeded, 'Bob'), name: 'Bob', balance: -1000 },
-      { id: memberId(seeded, 'Léa'), name: 'Léa', balance: 1000 }
+      { id: ids.bob, name: 'Bob', balance: -33 },
+      { id: ids.camille, name: 'Camille', balance: -733 },
+      { id: ids.lea, name: 'Léa', balance: 766 },
+      { id: ids.mina, name: 'Mina', balance: 0 },
+      { id: ids.nino, name: 'Nino', balance: 0 }
     ])
-    expect(body.groups).toEqual([{ id: seeded?.id, name: 'Démo Ardoise' }])
+    // The ids are the dataset's own, never minted per run: a shared link survives a Reset.
+    expect(body.groups).toEqual([
+      { id: 'demo-1-coloc', name: 'Coloc' },
+      { id: 'demo-2-week-end', name: 'Week-end' },
+      { id: 'demo-3-anniversaire', name: 'Anniversaire' },
+      { id: 'demo-4-bureau', name: 'Bureau' }
+    ])
     expect(body.lastResetAt).toBeNull()
   })
 
@@ -91,9 +110,10 @@ describe('GET /demo/status', () => {
 
   it('leaves a real Group out of both the Balances and the Group list', async () => {
     const { app, prisma, deps } = await createDemoInstance(demoMode)
-    const outcome = await demoSeedOnBoot({ ...deps, demoMode: true })
-    const leaId = memberId(outcome.seeded ? outcome.slate : null, 'Léa')
-    const bobId = memberId(outcome.seeded ? outcome.slate : null, 'Bob')
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+    const leaId = ids.lea
+    const bobId = ids.bob
 
     await prisma.group.create({
       data: {
@@ -124,8 +144,11 @@ describe('GET /demo/status', () => {
     const body = await demoAccountsOf(app)
 
     expect(body.accounts).toEqual([
-      { id: bobId, name: 'Bob', balance: -1000 },
-      { id: leaId, name: 'Léa', balance: 1000 }
+      { id: ids.bob, name: 'Bob', balance: -33 },
+      { id: ids.camille, name: 'Camille', balance: -733 },
+      { id: ids.lea, name: 'Léa', balance: 766 },
+      { id: ids.mina, name: 'Mina', balance: 0 },
+      { id: ids.nino, name: 'Nino', balance: 0 }
     ])
     expect(body.groups.map(group => group.id)).not.toContain('g-real')
   })

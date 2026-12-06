@@ -19,7 +19,11 @@ export const prismaDemoAdapter = (prisma: PrismaClient): DemoRepository => ({
   // One read of the demo flag, its Groups and every Slate they hold: the panel
   // derives its Balances from this answer alone, never from a per-account Slate.
   async readGroups() {
-    const rows = await prisma.group.findMany({ where: { isDemo: true }, include })
+    const rows = await prisma.group.findMany({
+      where: { isDemo: true },
+      include,
+      orderBy: { id: 'asc' }
+    })
     return rows.map(row => ({
       id: row.id,
       name: row.name,

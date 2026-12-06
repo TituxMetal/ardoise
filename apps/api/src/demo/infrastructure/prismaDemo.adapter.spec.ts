@@ -103,6 +103,20 @@ describe('prismaDemoAdapter', () => {
     ])
   })
 
+  it('reads the Demo Groups in a stable order, so the panel never shuffles them', async () => {
+    const prisma = await createTestDb()
+    await seedRows(prisma)
+    const demo = prismaDemoAdapter(prisma)
+    await prisma.group.update({ where: { id: 'g-demo' }, data: { isDemo: true } })
+    await prisma.group.create({
+      data: { id: 'a-demo', name: 'Coloc', inviteSecret: 'coloc-invite', isDemo: true }
+    })
+
+    const groups = await demo.readGroups()
+
+    expect(groups.map(group => group.id)).toEqual(['a-demo', 'g-demo'])
+  })
+
   it('reads no Group that is not a Demo Group', async () => {
     const prisma = await createTestDb()
     await seedRows(prisma)

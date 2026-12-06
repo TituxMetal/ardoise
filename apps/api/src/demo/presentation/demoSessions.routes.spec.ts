@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
 import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
 import { demoSeedOnBoot } from '~/demo/application'
-import type { GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 
 const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
@@ -34,14 +33,14 @@ const createDemoInstance = async (demoSettings: DemoSettings) => {
 const demoMode: DemoSettings = { ...defaultDemoSettings, demoMode: true }
 const normalMode: DemoSettings = { ...defaultDemoSettings, demoMode: false }
 
-const memberId = (slate: GroupDto | null, name: string) =>
-  slate?.members.find(member => member.name === name)?.userId ?? ''
+/** The published Lea's id: she is a Member of three of the four seeded Groups. */
+const leaId = async (prisma: Awaited<ReturnType<typeof createDemoInstance>>['prisma']) =>
+  (await prisma.user.findFirstOrThrow({ where: { email: 'lea@ardoise.test' } })).id
 
 /** A demo instance holding the seeded dataset, a real User, and the ids the specs switch to. */
 const createSeededDemoInstance = async () => {
   const instance = await createDemoInstance(demoMode)
-  const outcome = await demoSeedOnBoot({ ...instance.deps, demoMode: true, now: new Date() })
-  const slate = outcome.seeded ? outcome.slate : null
+  await demoSeedOnBoot({ ...instance.deps, demoMode: true, now: new Date() })
   // A real User exists the way better-auth creates one server-side: the demo
   // instance closes `/auth/sign-up/email` on the browser, never on `auth.api`.
   const real = await instance.auth.signUp({
@@ -49,7 +48,7 @@ const createSeededDemoInstance = async () => {
     password: 'password1234',
     name: 'Vraie'
   })
-  return { ...instance, leaId: memberId(slate, 'Léa'), realId: real.id }
+  return { ...instance, leaId: await leaId(instance.prisma), realId: real.id }
 }
 
 const postSession = (app: ReturnType<typeof createApp>, body: unknown) =>

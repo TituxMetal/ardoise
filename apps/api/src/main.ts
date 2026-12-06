@@ -1,5 +1,6 @@
 import { demoSeedOnBoot } from '~/demo/application'
 import { demoSettingsFrom } from '~/demo/domain'
+import { DEMO_INVITE_SECRET } from '~/shared/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { createApiDeps, createApp } from './createApp'
 
@@ -22,10 +23,15 @@ const seed = await demoSeedOnBoot({
 })
 
 if (seed.seeded) {
+  const { groups } = seed
+  const count = (pick: (group: (typeof groups)[number]) => number) =>
+    groups.reduce((sum, group) => sum + pick(group), 0)
   console.log(
-    `Demo dataset seeded: Group "${seed.slate.name}" (${seed.slate.members.length} Members); ` +
-      `Expenses: ${seed.slate.expenses.length}, Services: ${seed.slate.services.length}, ` +
-      `Paybacks: ${seed.slate.paybacks.length}; invite /invites/${seed.slate.invite.secret}`
+    `Demo dataset seeded: ${groups.map(group => group.name).join(', ')}; ` +
+      `Expenses: ${count(group => group.expenses.length)}, ` +
+      `Services: ${count(group => group.services.length)}, ` +
+      `Paybacks: ${count(group => group.paybacks.length)}; ` +
+      `free seat at /invites/${DEMO_INVITE_SECRET}`
   )
 } else if (seed.reason === 'not-empty') {
   console.log('Demo dataset skipped: the user table is not empty.')

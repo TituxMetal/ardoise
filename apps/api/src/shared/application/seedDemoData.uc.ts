@@ -1,8 +1,14 @@
 import { expenseMutation } from '~/expenses/application'
 import type { ExpenseRepository } from '~/expenses/domain'
-import type { DemoRepository } from '~/demo/domain'
+import { demoDayAt, type DemoRepository } from '~/demo/domain'
 import { joinGroup, type GroupDto, type SlateView } from '~/groups/application'
-import { groupCreate, groupNameFrom, memberOf, type GroupRepository } from '~/groups/domain'
+import {
+  groupCreate,
+  groupNameFrom,
+  memberOf,
+  type Group,
+  type GroupRepository
+} from '~/groups/domain'
 import { paybackMutation } from '~/paybacks/application'
 import type { PaybackRepository } from '~/paybacks/domain'
 import { serviceMutation } from '~/services/application'
@@ -30,46 +36,196 @@ export type DemoMoment = { now: Date }
 
 export type DemoDatasetDeps = DemoSeedDeps & DemoMoment
 
-export type DemoSeedOutcome = { seeded: false } | { seeded: true; slate: GroupDto }
+export type DemoSeedOutcome = { seeded: false } | { seeded: true; groups: GroupDto[] }
 
 /**
  * The published demo password. It is public by design and `docs/deployment.md`
  * prints it; the Reset re-hashes it on every run rather than storing a hash.
  */
 export const DEMO_PASSWORD = 'ardoise-demo'
-const DEMO_DAY = '2026-01-01'
-const DEMO_GROUP_NAME = 'Démo Ardoise'
-const DEMO_INVITE_SECRET = 'ardoise-demo-invite'
 
-export type DemoMember = 'lea' | 'bob'
+/**
+ * The Invite secret of the Group with the free seat. It is published in
+ * `docs/deployment.md` so a visitor can play the Invite flow live; the seed uses
+ * it as the mark of a dataset already written.
+ */
+export const DEMO_INVITE_SECRET = 'ardoise-demo-invite'
+
+export type DemoMember = 'lea' | 'bob' | 'camille' | 'nino' | 'mina'
 export type DemoAccounts = Record<DemoMember, { id: string; name: string }>
 
 /**
  * The accounts the dataset is written for. A Reset restores each one's name and
  * password, so this table is also the published identity list, not only the seed's
- * input.
+ * input. `mina` is deliberately a Member of no Group: she is the identity a visitor
+ * takes into the free seat of `Bureau`.
  */
 export const demoAccounts: readonly { key: DemoMember; email: string; name: string }[] = [
   { key: 'lea', email: 'lea@ardoise.test', name: 'Léa' },
-  { key: 'bob', email: 'bob@ardoise.test', name: 'Bob' }
+  { key: 'bob', email: 'bob@ardoise.test', name: 'Bob' },
+  { key: 'camille', email: 'camille@ardoise.test', name: 'Camille' },
+  { key: 'nino', email: 'nino@ardoise.test', name: 'Nino' },
+  { key: 'mina', email: 'mina@ardoise.test', name: 'Mina' }
 ]
 
-const DEMO_EXPENSES = [
-  { label: 'Courses', amount: 3000, payer: 'lea', participants: ['lea', 'bob'] },
-  { label: 'Essence', amount: 2000, payer: 'bob', participants: ['lea', 'bob'] }
-] as const satisfies readonly {
+type DemoExpense = {
   label: string
   amount: number
   payer: DemoMember
   participants: readonly DemoMember[]
-}[]
-const DEMO_SERVICE = {
-  label: 'Bricolage',
-  amount: 2000,
-  provider: 'lea',
-  participants: ['lea', 'bob']
-} as const
-const DEMO_PAYBACK = { debtor: 'bob', creditor: 'lea', amount: 500 } as const
+  daysBefore: number
+}
+
+type DemoService = {
+  label: string
+  amount: number
+  provider: DemoMember
+  participants: readonly DemoMember[]
+  daysBefore: number
+}
+
+type DemoPayback = {
+  debtor: DemoMember
+  creditor: DemoMember
+  amount: number
+  daysBefore: number
+}
+
+export type DemoGroupSpec = {
+  /** Fixed, so a `/groups/<id>` link survives a Reset. Never a UUID, and nothing checks for one. */
+  id: string
+  name: string
+  inviteSecret: string
+  /** The creator first: the seat `groupCreate` makes before anyone joins. */
+  members: readonly DemoMember[]
+  expenses: readonly DemoExpense[]
+  services: readonly DemoService[]
+  paybacks: readonly DemoPayback[]
+}
+
+/**
+ * The four Groups, each earning its place by one invariant: the leftover cents of
+ * an equal split, a Payback landing exactly at zero, a Service beside an Expense of
+ * the same amount, and a free seat. Memberships cross the Groups — Léa, Bob and
+ * Camille share three of them and Nino only two — so that a Balance visibly never
+ * crosses one.
+ *
+ * Amounts are whole cents and every Balance the dataset leaves behind derives from
+ * the domain rules; nothing here writes a Balance. `daysBefore` is a distance from
+ * the moment the dataset is written at, never a calendar date.
+ */
+const DEMO_GROUPS: readonly DemoGroupSpec[] = [
+  {
+    id: 'demo-1-coloc',
+    name: 'Coloc',
+    inviteSecret: 'ardoise-demo-coloc',
+    members: ['lea', 'bob', 'camille'],
+    // 10,00 € among three: 3,34 € for the payer and 3,33 € for each of the others.
+    expenses: [
+      {
+        label: 'Courses',
+        amount: 1000,
+        payer: 'lea',
+        participants: ['lea', 'bob', 'camille'],
+        daysBefore: 2
+      }
+    ],
+    services: [],
+    paybacks: []
+  },
+  {
+    id: 'demo-2-week-end',
+    name: 'Week-end',
+    inviteSecret: 'ardoise-demo-week-end',
+    members: ['lea', 'bob'],
+    expenses: [
+      { label: 'Gîte', amount: 6000, payer: 'lea', participants: ['lea', 'bob'], daysBefore: 21 },
+      { label: 'Train', amount: 2000, payer: 'lea', participants: ['lea', 'bob'], daysBefore: 21 }
+    ],
+    services: [
+      {
+        label: 'Ménage',
+        amount: 2000,
+        provider: 'bob',
+        participants: ['lea', 'bob'],
+        daysBefore: 22
+      }
+    ],
+    // 30,00 € is exactly what Bob owes after those three rows: the cap, to the cent.
+    paybacks: [{ debtor: 'bob', creditor: 'lea', amount: 3000, daysBefore: 20 }]
+  },
+  {
+    id: 'demo-3-anniversaire',
+    name: 'Anniversaire',
+    inviteSecret: 'ardoise-demo-anniversaire',
+    members: ['lea', 'bob', 'camille'],
+    expenses: [
+      {
+        label: 'Salle',
+        amount: 3000,
+        payer: 'lea',
+        participants: ['lea', 'bob', 'camille'],
+        daysBefore: 33
+      },
+      {
+        label: 'Boissons',
+        amount: 1200,
+        payer: 'camille',
+        participants: ['lea', 'bob', 'camille'],
+        daysBefore: 32
+      }
+    ],
+    // The same amount as `Salle`, and still a different flow: it credits its provider.
+    services: [
+      {
+        label: 'Gâteau',
+        amount: 3000,
+        provider: 'bob',
+        participants: ['lea', 'bob', 'camille'],
+        daysBefore: 33
+      }
+    ],
+    // Two partial Paybacks: Camille pays what she owes in two goes, never at the cap.
+    paybacks: [
+      { debtor: 'camille', creditor: 'lea', amount: 500, daysBefore: 30 },
+      { debtor: 'camille', creditor: 'bob', amount: 300, daysBefore: 29 }
+    ]
+  },
+  {
+    id: 'demo-4-bureau',
+    name: 'Bureau',
+    inviteSecret: DEMO_INVITE_SECRET,
+    members: ['camille', 'nino'],
+    expenses: [
+      {
+        label: 'Café',
+        amount: 3000,
+        payer: 'camille',
+        participants: ['camille', 'nino'],
+        daysBefore: 9
+      },
+      {
+        label: 'Fournitures',
+        amount: 1000,
+        payer: 'camille',
+        participants: ['camille', 'nino'],
+        daysBefore: 8
+      }
+    ],
+    services: [
+      {
+        label: 'Repassage',
+        amount: 2000,
+        provider: 'nino',
+        participants: ['camille', 'nino'],
+        daysBefore: 9
+      }
+    ],
+    // The Group is settled, so a visitor who takes the free seat lands on a Slate
+    // where the only thing to read is what they write themselves.
+    paybacks: [{ debtor: 'nino', creditor: 'camille', amount: 1000, daysBefore: 7 }]
+  }
+]
 
 /**
  * Creates one Demo account through better-auth, so the stored password hash is a
@@ -99,66 +255,93 @@ export const createDemoAccounts = async (deps: DemoSeedDeps): Promise<DemoAccoun
 }
 
 /**
- * Writes the demo dataset over Demo accounts that already exist, through the
- * application's own use cases, so Expense and Service parts and the Balances
- * derive from the domain rules instead of being hand-written. The seed calls it
- * after creating the accounts; the Reset calls it after restoring them.
+ * Writes one Group and its Slate through the application's own use cases, so
+ * Expense and Service parts and the Balances derive from the domain rules.
+ *
+ * `groupCreate` mints a random id and a random Invite secret, and the adapter
+ * persists both only when it creates the Group, so the fixed ones have to sit on
+ * the aggregate before its first save. That is what makes `/groups/<id>` and the
+ * Invite link survive a Reset.
  */
-export const writeDemoDataset = async (
+const writeGroup = async (
   deps: DemoDatasetDeps,
-  accounts: DemoAccounts
+  accounts: DemoAccounts,
+  spec: DemoGroupSpec
 ): Promise<GroupDto> => {
-  const memberIds: Record<DemoMember, string> = {
-    lea: accounts.lea.id,
-    bob: accounts.bob.id
+  const [creator, ...others] = spec.members
+  if (!creator) {
+    throw new Error(`the demo Group ${spec.name} needs a creator`)
   }
-
-  // groupCreate mints a random Invite secret, so the fixed one has to sit on the
-  // aggregate before its first save: the adapter persists a secret only when it
-  // creates the Group. The second Member then joins through the joinGroup use
-  // case against that same secret.
-  const group = groupCreate(
-    groupNameFrom(DEMO_GROUP_NAME),
-    memberOf(accounts.lea.id, accounts.lea.name)
+  const group: Group = groupCreate(
+    groupNameFrom(spec.name),
+    memberOf(accounts[creator].id, accounts[creator].name)
   )
-  group.inviteSecret = DEMO_INVITE_SECRET
+  group.id = spec.id
+  group.inviteSecret = spec.inviteSecret
   await deps.groups.save(group)
   await deps.demo.markGroup(group.id)
 
-  await joinGroup(deps.groups, deps.view)(accounts.bob.id, accounts.bob.name, DEMO_INVITE_SECRET)
+  for (const other of others) {
+    await joinGroup(deps.groups, deps.view)(
+      accounts[other].id,
+      accounts[other].name,
+      spec.inviteSecret
+    )
+  }
 
   const createExpense = expenseMutation(deps.expenses, deps.view).create
   const createService = serviceMutation(deps.services, deps.view).create
   const createPayback = paybackMutation(deps.paybacks, deps.view).create
 
-  for (const expense of DEMO_EXPENSES) {
-    await createExpense(memberIds[expense.payer], group.id, {
+  for (const expense of spec.expenses) {
+    await createExpense(accounts[expense.payer].id, group.id, {
       label: expense.label,
-      day: DEMO_DAY,
+      day: demoDayAt(deps.now, expense.daysBefore),
       amount: expense.amount,
-      payerId: memberIds[expense.payer],
-      participantIds: expense.participants.map(participant => memberIds[participant])
+      payerId: accounts[expense.payer].id,
+      participantIds: expense.participants.map(participant => accounts[participant].id)
     })
   }
 
-  await createService(memberIds[DEMO_SERVICE.provider], group.id, {
-    label: DEMO_SERVICE.label,
-    day: DEMO_DAY,
-    amount: DEMO_SERVICE.amount,
-    providerId: memberIds[DEMO_SERVICE.provider],
-    participantIds: DEMO_SERVICE.participants.map(participant => memberIds[participant])
-  })
+  for (const service of spec.services) {
+    await createService(accounts[service.provider].id, group.id, {
+      label: service.label,
+      day: demoDayAt(deps.now, service.daysBefore),
+      amount: service.amount,
+      providerId: accounts[service.provider].id,
+      participantIds: service.participants.map(participant => accounts[participant].id)
+    })
+  }
 
-  // The Payback is read against the Balances the writes above derived, so the
-  // cap rule holds it inside what the Debtor owes and the Creditor is owed.
-  await createPayback(memberIds[DEMO_PAYBACK.debtor], group.id, {
-    debtorId: memberIds[DEMO_PAYBACK.debtor],
-    creditorId: memberIds[DEMO_PAYBACK.creditor],
-    amount: DEMO_PAYBACK.amount,
-    day: DEMO_DAY
-  })
+  // The Paybacks are written last, each read against the Balances the rows above
+  // derived, so the cap rule holds every one inside what the Debtor owes.
+  for (const payback of spec.paybacks) {
+    await createPayback(accounts[payback.debtor].id, group.id, {
+      debtorId: accounts[payback.debtor].id,
+      creditorId: accounts[payback.creditor].id,
+      amount: payback.amount,
+      day: demoDayAt(deps.now, payback.daysBefore)
+    })
+  }
 
-  return await deps.view(accounts.lea.id, group.id)
+  return await deps.view(accounts[creator].id, group.id)
+}
+
+/**
+ * Writes the demo dataset over Demo accounts that already exist, and answers each
+ * Group's Slate read as its creator. The seed calls it after creating the accounts;
+ * the Reset calls it after restoring them, which is why the dataset a Reset leaves
+ * behind is exactly the one a fresh volume shows.
+ */
+export const writeDemoDataset = async (
+  deps: DemoDatasetDeps,
+  accounts: DemoAccounts
+): Promise<GroupDto[]> => {
+  const groups: GroupDto[] = []
+  for (const spec of DEMO_GROUPS) {
+    groups.push(await writeGroup(deps, accounts, spec))
+  }
+  return groups
 }
 
 /**
@@ -168,9 +351,9 @@ export const writeDemoDataset = async (
  *
  * A run is not atomic, so a boot that dies partway leaves half a dataset behind.
  * The user table is then no longer empty, which would make every later boot skip
- * silently and serve a permanently half-seeded stack: an existing demo Group is
- * read as a finished run, and a demo account without that Group refuses to start
- * instead of reporting success.
+ * silently and serve a permanently half-seeded stack: the free-seat Group is read
+ * as a finished run, and a demo account without it refuses to start instead of
+ * reporting success.
  */
 export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutcome> => {
   if ((await deps.users.count()) > 0) {
@@ -179,13 +362,12 @@ export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutco
     }
     if (await deps.users.hasEmail('lea@ardoise.test')) {
       throw new Error(
-        'The demo dataset is half-seeded: lea@ardoise.test exists without the ' +
-          'Démo Ardoise Group. Reset the volume (see docs/deployment.md, ' +
-          '"Remove the demo dataset") and boot again.'
+        'The demo dataset is half-seeded: lea@ardoise.test exists without the demo Groups. ' +
+          'Reset the volume (see docs/deployment.md, "Remove the demo dataset") and boot again.'
       )
     }
     return { seeded: false }
   }
 
-  return { seeded: true, slate: await writeDemoDataset(deps, await createDemoAccounts(deps)) }
+  return { seeded: true, groups: await writeDemoDataset(deps, await createDemoAccounts(deps)) }
 }
