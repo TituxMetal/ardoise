@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { DemoSwitch, demoClient, type DemoClient, type DemoStatus } from '~features/demo'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { DemoSwitch, demoClient, useDemoStatus, type DemoClient } from '~features/demo'
 import { SignInForm } from './SignInForm'
 import { SignUpForm } from './SignUpForm'
 
@@ -20,7 +20,7 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
   // panel away also keeps the registration path unadvertised. A demo instance
   // closes sign-up on the server, so offering the tab would only invite a 404.
   // When it answers, its Demo accounts are the one click a visitor needs.
-  const [demo, setDemo] = useState<DemoStatus | null>(null)
+  const { status: demo } = useDemoStatus(client)
   const baseId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const panelIds: Record<AuthTab, string> = {
@@ -31,26 +31,6 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
     'sign-up': `${baseId}-tab-sign-up`,
     'sign-in': `${baseId}-tab-sign-in`
   }
-
-  useEffect(() => {
-    let disposed = false
-    client
-      .status()
-      .then(status => {
-        if (!disposed) {
-          setDemo(status)
-        }
-      })
-      .catch(() => {
-        // An instance that cannot answer the status route is not a demo instance.
-        if (!disposed) {
-          setDemo(null)
-        }
-      })
-    return () => {
-      disposed = true
-    }
-  }, [client])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = tabs.findIndex(tab => tab.id === activeTab)
