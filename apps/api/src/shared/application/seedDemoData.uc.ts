@@ -68,6 +68,12 @@ export const demoAccounts: readonly { key: DemoMember; email: string; name: stri
   { key: 'mina', email: 'mina@ardoise.test', name: 'Mina' }
 ]
 
+/**
+ * The first account the seed writes, and so the mark of a seed that began: finding it
+ * without the demo Groups is what tells a half-run apart from an empty table.
+ */
+const FIRST_ACCOUNT = demoAccounts[0]
+
 type DemoExpense = {
   label: string
   amount: number
@@ -361,9 +367,9 @@ export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutco
     if (await deps.groups.findByInviteSecret(DEMO_INVITE_SECRET)) {
       return { seeded: false }
     }
-    if (await deps.users.hasEmail('lea@ardoise.test')) {
+    if (await deps.users.hasEmail(FIRST_ACCOUNT.email)) {
       throw new Error(
-        'The demo dataset is half-seeded: lea@ardoise.test exists without the demo Groups. ' +
+        `The demo dataset is half-seeded: ${FIRST_ACCOUNT.email} exists without the demo Groups. ` +
           'Delete the demo accounts or the volume, then boot again ' +
           '(see docs/deployment.md, "Turn the demo off").'
       )

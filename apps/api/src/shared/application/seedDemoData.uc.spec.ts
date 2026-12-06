@@ -262,7 +262,9 @@ describe('seedDemoData', () => {
       data: { id: 'half', name: 'Léa', email: 'lea@ardoise.test' }
     })
 
-    await expect(seedDemoData(deps)).rejects.toThrow()
+    await expect(seedDemoData(deps)).rejects.toThrow(
+      /half-seeded: lea@ardoise\.test exists without the demo Groups/
+    )
 
     expect(await prisma.group.count()).toBe(0)
   })
