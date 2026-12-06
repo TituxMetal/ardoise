@@ -1,11 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { demoClient } from '../api'
 import type { DemoClient, DemoStatus } from '../types'
 
+/**
+ * What `/demo/status` said, with the answers that are not the same answer kept apart:
+ * the read is still in flight, the instance is not a demo, the instance is a demo, or
+ * the read never answered. A `null` for all four is what let a demo instance offer the
+ * registration path while its own answer was still on the way.
+ */
+export type DemoRead =
+  | { kind: 'pending' }
+  | { kind: 'demo'; status: DemoStatus }
+  | { kind: 'not-demo' }
+  | { kind: 'failed' }
+
 /** The last status the panel read, and the way a Reset hands it a fresher one. */
 export type DemoStatusRead = {
-  /** `null` while the read is in flight and on an instance that is not a demo. */
+  /** Where the read stands. Nothing but a demo instance gives the panel a status. */
+  read: DemoRead
+  /** The demo's status when the read found one, and `null` in every other case. */
   status: DemoStatus | null
+  /**
+   * Whether the registration path may be advertised. Only a confirmed `404` — the
+   * route answering that this instance is not a demo — opens it: while the answer is
+   * in flight nothing is advertised, because the instance may be one whose
+   * registration is closed. A failed read fails open, deliberately: the status route
+   * and `/auth/sign-up/email` live on the same API, so a read that failed usually
+   * means registration is down anyway, while hiding the only account-creation path
+   * from a real User because of one hiccup is the worse error. A demo instance still
+   * owns its door: it refuses sign-up on the server whatever this page renders.
+   */
+  registrationOpen: boolean
   /** Puts the status a Reset answered in its place, so the age moves without a reload. */
   replace: (status: DemoStatus) => void
 }
@@ -17,7 +42,7 @@ export type DemoStatusRead = {
  * them all: one signal, one place.
  */
 export const useDemoStatus = (client: DemoClient = demoClient): DemoStatusRead => {
-  const [status, setStatus] = useState<DemoStatus | null>(null)
+  const [read, setRead] = useState<DemoRead>({ kind: 'pending' })
 
   useEffect(() => {
     let disposed = false
@@ -25,13 +50,14 @@ export const useDemoStatus = (client: DemoClient = demoClient): DemoStatusRead =
       .status()
       .then(next => {
         if (!disposed) {
-          setStatus(next)
+          setRead(next === null ? { kind: 'not-demo' } : { kind: 'demo', status: next })
         }
       })
       .catch(() => {
-        // An instance that cannot answer the status route is not a demo instance.
+        // A read that never answered is not a `404`: it says nothing about the
+        // instance, so it must not be read as "no demo here" either.
         if (!disposed) {
-          setStatus(null)
+          setRead({ kind: 'failed' })
         }
       })
     return () => {
@@ -39,5 +65,14 @@ export const useDemoStatus = (client: DemoClient = demoClient): DemoStatusRead =
     }
   }, [client])
 
-  return { status, replace: setStatus }
+  const replace = useCallback((status: DemoStatus) => {
+    setRead({ kind: 'demo', status })
+  }, [])
+
+  return {
+    read,
+    status: read.kind === 'demo' ? read.status : null,
+    registrationOpen: read.kind === 'not-demo' || read.kind === 'failed',
+    replace
+  }
 }

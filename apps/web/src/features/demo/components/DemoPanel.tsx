@@ -21,6 +21,8 @@ type Props = {
  * each live in their own component; the panel owns the status they share.
  */
 export const DemoPanel = ({ name, client = demoClient }: Props) => {
+  // The panel renders from a status alone, so it stays away while the read is in
+  // flight and on an instance that answers with no demo: `status` is that intersection.
   const { status, replace } = useDemoStatus(client)
   const [open, setOpen] = useState(true)
 

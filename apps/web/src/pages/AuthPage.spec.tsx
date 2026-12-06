@@ -24,6 +24,7 @@ afterEach(() => {
 })
 
 const signUpTab = () => screen.getByRole('tab', { name: 'Inscription' })
+const foundSignUpTab = () => screen.findByRole('tab', { name: 'Inscription' })
 const signInTab = () => screen.getByRole('tab', { name: 'Connexion' })
 const signUpForm = () =>
   screen.getByRole('heading', { name: 'Créer un compte' }).closest('form') as HTMLFormElement
@@ -31,8 +32,9 @@ const signInForm = () =>
   screen.getByRole('heading', { name: 'Ouvrir une session' }).closest('form') as HTMLFormElement
 
 describe('AuthPage', () => {
-  it('shows the sign-up form by default and offers the sign-in tab', () => {
+  it('shows the sign-up form by default and offers the sign-in tab', async () => {
     render(<AuthPage />)
+    await foundSignUpTab()
 
     expect(signUpTab().getAttribute('aria-selected')).toBe('true')
     expect(signInTab().getAttribute('aria-selected')).toBe('false')
@@ -43,6 +45,7 @@ describe('AuthPage', () => {
   it('switches to the sign-in form when its tab is selected', async () => {
     const user = userEvent.setup()
     render(<AuthPage />)
+    await foundSignUpTab()
 
     await user.click(signInTab())
 
@@ -55,6 +58,7 @@ describe('AuthPage', () => {
   it('submits the sign-up form to create a User', async () => {
     const user = userEvent.setup()
     render(<AuthPage />)
+    await foundSignUpTab()
 
     await user.type(within(signUpForm()).getByLabelText('Nom affiché'), 'Léa')
     await user.type(within(signUpForm()).getByLabelText('E-mail'), 'lea@example.com')
@@ -71,6 +75,7 @@ describe('AuthPage', () => {
   it('submits the sign-in form to open a session', async () => {
     const user = userEvent.setup()
     render(<AuthPage />)
+    await foundSignUpTab()
 
     await user.click(signInTab())
     await user.type(within(signInForm()).getByLabelText('E-mail'), 'lea@example.com')
@@ -89,6 +94,7 @@ describe('AuthPage', () => {
     } as never)
     const user = userEvent.setup()
     render(<AuthPage />)
+    await foundSignUpTab()
 
     await user.type(within(signUpForm()).getByLabelText('Nom affiché'), 'Léa')
     await user.type(within(signUpForm()).getByLabelText('E-mail'), 'lea@example.com')

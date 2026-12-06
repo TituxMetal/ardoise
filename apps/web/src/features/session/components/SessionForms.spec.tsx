@@ -27,6 +27,9 @@ const signUpTab = () => screen.getByRole('tab', { name: 'Inscription' })
 const signInTab = () => screen.getByRole('tab', { name: 'Connexion' })
 const signUpForm = () =>
   screen.getByRole('heading', { name: 'Créer un compte' }).closest('form') as HTMLFormElement
+
+/** Registration is only offered once `/demo/status` has said this is not a demo. */
+const foundRegistration = () => screen.findByRole('tab', { name: 'Inscription' })
 const signInForm = () =>
   screen.getByRole('heading', { name: 'Ouvrir une session' }).closest('form') as HTMLFormElement
 
@@ -74,8 +77,9 @@ describe('SessionForms', () => {
     assign.mockRestore()
   })
 
-  it('shows the sign-up form by default and offers the sign-in tab', () => {
+  it('shows the sign-up form by default and offers the sign-in tab', async () => {
     render(<SessionForms />)
+    await foundRegistration()
 
     expect(signUpTab().getAttribute('aria-selected')).toBe('true')
     expect(signInTab().getAttribute('aria-selected')).toBe('false')
@@ -86,6 +90,7 @@ describe('SessionForms', () => {
   it('switches to the sign-in form when its tab is selected', async () => {
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     await user.click(signInTab())
 
@@ -95,9 +100,28 @@ describe('SessionForms', () => {
     expect(screen.queryByRole('heading', { name: 'Créer un compte' })).toBeNull()
   })
 
+  it('offers no registration path while the status route has not answered', () => {
+    const client = {
+      status: () => new Promise<never>(() => {}),
+      switch: async () => {},
+      reset: async () => ({
+        refused: false as const,
+        status: { accounts: [], groups: [], lastResetAt: null }
+      })
+    }
+
+    render(<SessionForms client={client} />)
+
+    expect(screen.queryByRole('tab', { name: 'Inscription' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Connexion' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Créer un compte' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Ouvrir une session' })).toBeTruthy()
+  })
+
   it('moves focus and selection with the arrow keys and Home/End', async () => {
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     signUpTab().focus()
     await user.keyboard('{ArrowRight}')
@@ -121,6 +145,7 @@ describe('SessionForms', () => {
   it('wraps around the tab list with the arrow keys', async () => {
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     signUpTab().focus()
     await user.keyboard('{ArrowLeft}')
@@ -133,6 +158,7 @@ describe('SessionForms', () => {
   it('submits the sign-up form to create a User', async () => {
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     await user.type(within(signUpForm()).getByLabelText('Nom affiché'), 'Léa')
     await user.type(within(signUpForm()).getByLabelText('E-mail'), 'lea@example.com')
@@ -149,6 +175,7 @@ describe('SessionForms', () => {
   it('submits the sign-in form to open a session', async () => {
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     await user.click(signInTab())
     await user.type(within(signInForm()).getByLabelText('E-mail'), 'lea@example.com')
@@ -167,6 +194,7 @@ describe('SessionForms', () => {
     } as never)
     const user = userEvent.setup()
     render(<SessionForms />)
+    await foundRegistration()
 
     await user.type(within(signUpForm()).getByLabelText('Nom affiché'), 'Léa')
     await user.type(within(signUpForm()).getByLabelText('E-mail'), 'lea@example.com')

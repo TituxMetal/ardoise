@@ -18,6 +18,7 @@ describe('useDemoStatus', () => {
 
     await waitFor(() => expect(result.current.status).not.toBeNull())
 
+    expect(result.current.read.kind).toBe('demo')
     expect(result.current.status?.accounts.map(account => account.name)).toEqual([
       'Bob',
       'Camille',
@@ -33,20 +34,50 @@ describe('useDemoStatus', () => {
     ])
   })
 
-  it('answers null on an instance whose status route answers 404', async () => {
-    const normalApi = await createTestApi()
-    const client = {
-      status: vi.fn(normalApi.demo.status),
-      switch: normalApi.demo.switch,
-      reset: normalApi.demo.reset
-    }
+  it('holds the answer apart from the silence while the read is in flight', async () => {
+    // A status route that has not answered yet: the instance may be a demo whose
+    // registration is closed, so nothing is advertised until it says so.
+    const inFlight = vi.fn(() => new Promise<null>(() => {}))
+    const client = { status: inFlight, switch: api.demo.switch, reset: api.demo.reset }
 
     const { result } = renderHook(() => useDemoStatus(client))
 
-    await waitFor(() => expect(client.status).toHaveBeenCalled())
+    expect(result.current.read).toEqual({ kind: 'pending' })
     expect(result.current.status).toBeNull()
+    expect(result.current.registrationOpen).toBe(false)
+  })
 
-    await normalApi.close()
+  it('keeps a confirmed 404 apart from a read that never answered', async () => {
+    const notDemo = {
+      status: vi.fn(async () => null),
+      switch: api.demo.switch,
+      reset: api.demo.reset
+    }
+    const unreachable = {
+      status: vi.fn(async () => {
+        throw new Error('réseau indisponible')
+      }),
+      switch: api.demo.switch,
+      reset: api.demo.reset
+    }
+
+    const confirmed = renderHook(() => useDemoStatus(notDemo))
+    await waitFor(() => expect(confirmed.result.current.read.kind).toBe('not-demo'))
+    const failed = renderHook(() => useDemoStatus(unreachable))
+    await waitFor(() => expect(failed.result.current.read.kind).toBe('failed'))
+
+    expect(confirmed.result.current.status).toBeNull()
+    expect(failed.result.current.status).toBeNull()
+    expect(confirmed.result.current.registrationOpen).toBe(true)
+    expect(failed.result.current.registrationOpen).toBe(true)
+  })
+
+  it('never opens the registration path on a demo instance', async () => {
+    const { result } = renderHook(() => useDemoStatus(api.demo))
+
+    await waitFor(() => expect(result.current.read.kind).toBe('demo'))
+
+    expect(result.current.registrationOpen).toBe(false)
   })
 
   it('holds the status a Reset hands it, so a surface can show the new age', async () => {

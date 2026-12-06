@@ -19,8 +19,11 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
   // One signal, two consequences: the same `/demo/status` 404 that keeps the
   // panel away also keeps the registration path unadvertised. A demo instance
   // closes sign-up on the server, so offering the tab would only invite a 404.
-  // When it answers, its Demo accounts are the one click a visitor needs.
-  const { status: demo } = useDemoStatus(client)
+  // When it answers, its Demo accounts are the one click a visitor needs. While
+  // the answer is in flight neither is offered: only sign-in, the one door open on
+  // every instance, and no tab list - a visitor who is about to see "Inscription"
+  // appear should not first be shown a switcher of one door.
+  const { read } = useDemoStatus(client)
   const baseId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const panelIds: Record<AuthTab, string> = {
@@ -48,7 +51,17 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
     tabRefs.current[target]?.focus()
   }
 
-  if (demo !== null) {
+  if (read.kind === 'pending') {
+    return (
+      <section className="mx-auto w-full max-w-sm" aria-label="Authentification">
+        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <SignInForm />
+        </div>
+      </section>
+    )
+  }
+
+  if (read.kind === 'demo') {
     return (
       <section className="mx-auto w-full max-w-sm" aria-label="Authentification">
         <div className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
@@ -59,7 +72,7 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
             <p className="text-sm text-dim">
               Un clic suffit : vous devenez ce compte de démonstration, sans mot de passe.
             </p>
-            <DemoSwitch accounts={demo.accounts} client={client} />
+            <DemoSwitch accounts={read.status.accounts} client={client} />
           </div>
         </div>
       </section>

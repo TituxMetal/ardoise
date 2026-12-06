@@ -116,12 +116,29 @@ describe('AboutPage', () => {
     expect(screen.getByText(/elle ne détient pas d’argent et n’en déplace pas/)).toBeTruthy()
   })
 
-  it('offers free registration to a signed-out visitor', () => {
+  it('offers free registration to a signed-out visitor', async () => {
     render(<AboutPage client={api.demo} />)
 
-    const cta = screen.getByRole('link', { name: 'Créer un compte' })
+    const cta = await screen.findByRole('link', { name: 'Créer un compte' })
     expect(cta.getAttribute('href')).toBe('/session')
     expect(screen.getByText(/gratuit : aucune invitation n’est nécessaire/)).toBeTruthy()
+  })
+
+  it('offers no registration path while the status route has not answered', async () => {
+    const client = {
+      status: () => new Promise<never>(() => {}),
+      switch: async () => {},
+      reset: async () => ({
+        refused: false as const,
+        status: { accounts: [], groups: [], lastResetAt: null }
+      })
+    }
+
+    render(<AboutPage client={client} />)
+
+    expect(await screen.findByRole('heading', { name: 'À propos d’Ardoise' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull()
+    expect(screen.queryByText(/gratuit : aucune invitation n’est nécessaire/)).toBeNull()
   })
 
   it('offers sign-in only on a demo instance, so the closed door is not advertised', async () => {
