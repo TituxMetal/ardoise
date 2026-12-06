@@ -63,6 +63,54 @@ describe('prismaDemoAdapter', () => {
     expect(group.isDemo).toBe(true)
   })
 
+  it('reads every Demo Group with the Slate its Balances derive from', async () => {
+    const prisma = await createTestDb()
+    await seedRows(prisma)
+    const demo = prismaDemoAdapter(prisma)
+    await demo.markGroup('g-demo')
+    await prisma.member.create({
+      data: { id: 'm-demo', userId: 'u-lea', groupId: 'g-demo', name: 'Léa' }
+    })
+    await prisma.expense.create({
+      data: {
+        id: 'e-demo',
+        groupId: 'g-demo',
+        label: 'Courses',
+        day: '2026-01-01',
+        amount: 1000,
+        payerId: 'u-lea',
+        parts: { create: [{ userId: 'u-camille', amount: 1000, ordinal: 0 }] }
+      }
+    })
+
+    const groups = await demo.readGroups()
+
+    expect(groups).toEqual([
+      {
+        id: 'g-demo',
+        name: 'Démo Ardoise',
+        members: [{ userId: 'u-lea', name: 'Léa' }],
+        expenses: [
+          {
+            payerId: 'u-lea',
+            amount: 1000,
+            parts: [{ userId: 'u-camille', amount: { value: 1000 } }]
+          }
+        ],
+        services: [],
+        paybacks: []
+      }
+    ])
+  })
+
+  it('reads no Group that is not a Demo Group', async () => {
+    const prisma = await createTestDb()
+    await seedRows(prisma)
+    const demo = prismaDemoAdapter(prisma)
+
+    expect(await demo.readGroups()).toEqual([])
+  })
+
   it('marks nothing until it is asked, so a real account is never a Demo account', async () => {
     const prisma = await createTestDb()
     await seedRows(prisma)
