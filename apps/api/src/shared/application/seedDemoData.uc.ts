@@ -364,7 +364,8 @@ export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutco
     if (await deps.users.hasEmail('lea@ardoise.test')) {
       throw new Error(
         'The demo dataset is half-seeded: lea@ardoise.test exists without the demo Groups. ' +
-          'Reset the volume (see docs/deployment.md, "Remove the demo dataset") and boot again.'
+          'Delete the demo accounts or the volume, then boot again ' +
+          '(see docs/deployment.md, "Turn the demo off").'
       )
     }
     return { seeded: false }

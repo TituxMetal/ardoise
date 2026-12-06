@@ -148,7 +148,7 @@ before pressing it, not after.
 The seed runs only while the `user` table is empty, and it is the same code path
 as `bun run seed:demo`. A seed that fails takes the API process down instead of
 serving a half-built demo, so the restart policy retries it; see
-[Remove the demo dataset](#remove-the-demo-dataset) when it keeps failing.
+[Turn the demo off](#turn-the-demo-off) when it keeps failing.
 
 ### The dataset
 
@@ -216,30 +216,29 @@ or the repo-relative `prisma/dev.db` otherwise — and prints whether it seeded 
 dataset or skipped it. Booting the local API with `DEMO_MODE=true` seeds the same
 dataset, so the command is only for a database no API has served yet.
 
-Turning `DEMO_MODE` off hands the app back exactly as it is on an instance that
-never had it: registration and the password change answer again, and the seeded
-dataset stays where it is.
+## Turn the demo off
 
-## Remove the demo dataset
+A demo instance is abandoned, not dismantled: turn the flag off and press the Reset.
+Set `DEMO_MODE` to anything but the literal `true` — or remove it — and redeploy.
+The boot seed stops running, registration and the password change answer again, the
+panel disappears, and the app is the one it was before the flag was ever set.
 
-A demo dataset is easy to remove and, on a demo instance, meant to stay: the seed
-writes the only accounts that can sign in. Turning `DEMO_MODE` off stops the boot
-seed from running again and hands back the full auth surface, but it removes
-nothing already written: the five accounts keep the password published above, and
-the four Groups keep their known Invite secrets, so anyone who has read this
-runbook can sign in and join. Tear the data down once the deployment stops being a
-demo.
+Press **Réinitialiser la démo** once first, while the flag is still on. The Reset
+erases every Demo Group and everything hanging off them — including rows a real User
+wrote into one, and that User's seat there — and then writes the seeded dataset back,
+so what a visitor left behind is gone before the instance becomes a normal one.
 
-On a demo instance, press **Réinitialiser la démo** once before tearing anything
-down: the Reset erases every Demo Group and everything hanging off them, so only
-the demo accounts are left to remove below.
+What a Reset does not do is remove the demo identities: that is the one thing turning
+the flag off still leaves behind, and it leaves it with the password published above.
+Two shapes of stack, two ways to be rid of them:
 
-- **A stack that holds no real data yet** — the usual case, where the dataset was
-  the first thing on the volume: stop the stack, delete its volume (Docker
-  registers it as `<stack-name>_data`), remove the `DEMO_MODE` variable, and
-  redeploy. The API migrates the fresh volume on boot and serves an empty Ardoise.
-- **A stack that already holds real data**: stop the stack and delete the five
-  Users and the four Groups with any SQLite client against the volume:
+- **No real data on the volume yet** — the usual case, where the dataset was the
+  first thing written: stop the stack, delete its volume (Docker registers it as
+  `<stack-name>_data`), and redeploy with `DEMO_MODE` gone. The API migrates the fresh
+  volume on boot and serves an empty Ardoise.
+- **Real data on the volume**: stop the stack and delete the five accounts with any
+  SQLite client. The schema cascades, so each User takes their Sessions, Accounts and
+  Member seats with them, and the Groups they created keep theirs:
 
   ```sql
   PRAGMA foreign_keys = ON;
@@ -250,23 +249,18 @@ the demo accounts are left to remove below.
     'nino@ardoise.test',
     'mina@ardoise.test'
   );
-  DELETE FROM "group" WHERE isDemo = 1;
   ```
 
-  The schema cascades: each User takes their Sessions, Accounts and Member seats,
-  and each Group takes its Members, Expenses, Services and Paybacks. The Group
-  delete goes by the demo flag the Reset itself uses, so a Group added to the
-  dataset later is taken without editing this SQL. SQLite
-  enforces that per connection and leaves it off by default, so the `PRAGMA` is
-  load-bearing — without it the two `DELETE`s drop the rows they name and leave
-  everything hanging off them behind. Leave the stack stopped until the volume is
-  clean, then redeploy.
+  SQLite enforces foreign keys per connection and leaves them off by default, so the
+  `PRAGMA` is load-bearing: without it the `DELETE` drops the Users and leaves every
+  Session, Account and seat behind. Leave the stack stopped until the volume is clean,
+  then redeploy.
 
 The seed writes its rows one use case at a time, so a boot killed partway through
 leaves half a dataset. The next boot then refuses to serve it: the API logs
-`The demo dataset is half-seeded: …`, exits non-zero, and the restart policy
-retries it. Reset the volume as above — the demo Group may not exist yet, so the
-`user` delete is the load-bearing one — and boot again.
+`The demo dataset is half-seeded: …`, exits non-zero, and the restart policy retries
+it. Delete the demo accounts as above — the half-run may not have reached the Groups
+yet, so the `user` delete is the load-bearing one — and boot again.
 
 ## Update
 
