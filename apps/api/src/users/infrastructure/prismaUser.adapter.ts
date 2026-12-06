@@ -21,5 +21,12 @@ export const prismaUserAdapter = (prisma: PrismaClient): UserRepository => ({
       orderBy: { name: 'asc' }
     })
     return rows.map(row => ({ id: row.id, name: row.name }))
+  },
+  async findDemoById(userId) {
+    // The `isDemo` filter is the gate, not a hint: a real User's id finds no row.
+    return prisma.user.findFirst({
+      where: { id: userId, isDemo: true },
+      select: { id: true, name: true, email: true }
+    })
   }
 })
