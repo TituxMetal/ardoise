@@ -2,10 +2,5 @@ export { demoBalances, type DemoAccount, type DemoAccountBalance } from './demoB
 export { demoDayAt } from './demoDay.rule'
 export { type DemoCredentials, type DemoSignIn } from './demoCredentials.port'
 export { type DemoGroup, type DemoRepository } from './demo.repository'
-export {
-  demoResetAgeMs,
-  demoResetIsAllowed,
-  demoResetIsDue,
-  demoResetRetryAt
-} from './demoReset.rule'
+export { demoResetAgeMs, demoResetElapsed, demoResetRetryAt } from './demoReset.rule'
 export { defaultDemoSettings, demoSettingsFrom, type DemoSettings } from '~/shared/domain'
