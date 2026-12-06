@@ -1,7 +1,7 @@
-import { seedDemoData, type DemoSeedDeps, type DemoSeedOutcome } from '~/shared/application'
+import { seedDemoData, type DemoDatasetDeps, type DemoSeedOutcome } from '~/shared/application'
 
 /** The seed's own deps, plus the one thing the boot decides: whether this is a demo instance. */
-export type DemoSeedOnBootDeps = DemoSeedDeps & { demoMode: boolean }
+export type DemoSeedOnBootDeps = DemoDatasetDeps & { demoMode: boolean }
 
 /**
  * What a boot did: either it seeded, or it wrote nothing and says why. The two

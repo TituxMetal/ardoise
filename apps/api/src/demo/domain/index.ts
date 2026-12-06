@@ -1,4 +1,5 @@
 export { demoBalances, type DemoAccount, type DemoAccountBalance } from './demoBalances.rule'
+export { type DemoCredentials, type DemoSignIn } from './demoCredentials.port'
 export { type DemoGroup, type DemoRepository } from './demo.repository'
 export {
   demoResetAgeMs,

@@ -17,10 +17,10 @@ export const prismaUserAdapter = (prisma: PrismaClient): UserRepository => ({
   async listDemo() {
     const rows = await prisma.user.findMany({
       where: { isDemo: true },
-      select: { id: true, name: true },
+      select: { id: true, name: true, email: true },
       orderBy: { name: 'asc' }
     })
-    return rows.map(row => ({ id: row.id, name: row.name }))
+    return rows.map(row => ({ id: row.id, name: row.name, email: row.email }))
   },
   async findDemoById(userId) {
     // The `isDemo` filter is the gate, not a hint: a real User's id finds no row.

@@ -40,7 +40,7 @@ const memberId = (slate: GroupDto | null, name: string) =>
 /** A demo instance holding the seeded dataset, a real User, and the ids the specs switch to. */
 const createSeededDemoInstance = async () => {
   const instance = await createDemoInstance(demoMode)
-  const outcome = await demoSeedOnBoot({ ...instance.deps, demoMode: true })
+  const outcome = await demoSeedOnBoot({ ...instance.deps, demoMode: true, now: new Date() })
   const slate = outcome.seeded ? outcome.slate : null
   // A real User exists the way better-auth creates one server-side: the demo
   // instance closes `/auth/sign-up/email` on the browser, never on `auth.api`.

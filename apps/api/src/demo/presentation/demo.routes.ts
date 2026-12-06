@@ -1,9 +1,15 @@
 import { Hono } from 'hono'
 import type { DemoSettings } from '../domain'
-import { demoStatus, type DemoStatusDeps, type DemoSwitchDeps } from '../application'
+import {
+  demoStatus,
+  type DemoResetGate,
+  type DemoStatusDeps,
+  type DemoSwitchDeps
+} from '../application'
+import { createDemoResetRoutes } from './demoReset.routes'
 import { createDemoSessionsRoutes } from './demoSessions.routes'
 
-/** What the demo surface reads and writes: the panel's status and the switch. */
+/** What the demo surface reads and writes: the panel's status, the switch and the Reset. */
 export type DemoRoutesDeps = DemoStatusDeps & DemoSwitchDeps
 
 /**
@@ -14,7 +20,11 @@ export type DemoRoutesDeps = DemoStatusDeps & DemoSwitchDeps
  * surface is, and it is public: the sign-in card hides the registration path
  * before any session exists.
  */
-export const createDemoRoutes = (deps: DemoRoutesDeps, demoSettings: DemoSettings) => {
+export const createDemoRoutes = (
+  deps: DemoRoutesDeps,
+  demoSettings: DemoSettings,
+  gate: DemoResetGate
+) => {
   const status = demoStatus(deps)
 
   return new Hono<{ Variables: { userId: string; userName: string } }>()
@@ -25,9 +35,10 @@ export const createDemoRoutes = (deps: DemoRoutesDeps, demoSettings: DemoSetting
       await next()
     })
     .get('/status', async c => {
-      // The Reset holds the instant in memory; until that slice lands there has
-      // been no Reset in this process, and the contract answers `null`.
-      return c.json(await status(null))
+      // The instant of the last Reset lives in memory beside the Reset's mutex, so
+      // the status and the button always agree on how fresh the demo is.
+      return c.json(await status(gate.lastResetAt()))
     })
     .route('/', createDemoSessionsRoutes(deps))
+    .route('/', createDemoResetRoutes(gate, status))
 }

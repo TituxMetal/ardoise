@@ -91,7 +91,9 @@ describe('prismaUserAdapter', () => {
     const adapter = prismaUserAdapter(prisma)
     await prisma.user.update({ where: { id: 'u-bob' }, data: { isDemo: true } })
 
-    expect(await adapter.listDemo()).toEqual([{ id: 'u-bob', name: 'Bob' }])
+    expect(await adapter.listDemo()).toEqual([
+      { id: 'u-bob', name: 'Bob', email: 'bob@example.com' }
+    ])
   })
 
   it('resolves a Demo account by id, and a real User by the same call finds nothing', async () => {
