@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { Hono } from 'hono'
 import type { Auth } from '~/shared/application'
+import { prismaDemoAdapter } from '~/demo/infrastructure'
 import { prismaExpenseAdapter } from '~/expenses/infrastructure'
 import { createExpensesRoutes } from '~/expenses/presentation'
 import { prismaGroupAdapter } from '~/groups/infrastructure'
@@ -30,6 +31,7 @@ export const createApiDeps = (
   const services = prismaServiceAdapter(prisma)
   const paybacks = prismaPaybackAdapter(prisma)
   const users = prismaUserAdapter(prisma)
+  const demo = prismaDemoAdapter(prisma)
   return {
     groups,
     expenses,
@@ -37,6 +39,7 @@ export const createApiDeps = (
     paybacks,
     users,
     view: getSlate(groups, expenses, services, paybacks),
+    demo,
     demoSettings
   }
 }
