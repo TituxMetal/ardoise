@@ -12,6 +12,10 @@ vi.mock('~features/session/api', () => ({
   }
 }))
 
+vi.mock('~features/demo', () => ({
+  demoClient: { status: vi.fn(async () => null) }
+}))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()

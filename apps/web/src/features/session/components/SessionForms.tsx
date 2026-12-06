@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { demoClient, type DemoClient } from '~features/demo'
 import { SignInForm } from './SignInForm'
 import { SignUpForm } from './SignUpForm'
 
@@ -9,8 +10,16 @@ const tabs = [
 
 export type AuthTab = (typeof tabs)[number]['id']
 
-export const SessionForms = () => {
+type Props = {
+  client?: DemoClient
+}
+
+export const SessionForms = ({ client = demoClient }: Props = {}) => {
   const [activeTab, setActiveTab] = useState<AuthTab>('sign-up')
+  // One signal, two consequences: the same `/demo/status` 404 that keeps the
+  // panel away also keeps the registration path unadvertised. A demo instance
+  // closes sign-up on the server, so offering the tab would only invite a 404.
+  const [demoMode, setDemoMode] = useState(false)
   const baseId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const panelIds: Record<AuthTab, string> = {
@@ -21,6 +30,26 @@ export const SessionForms = () => {
     'sign-up': `${baseId}-tab-sign-up`,
     'sign-in': `${baseId}-tab-sign-in`
   }
+
+  useEffect(() => {
+    let disposed = false
+    client
+      .status()
+      .then(status => {
+        if (!disposed) {
+          setDemoMode(status !== null)
+        }
+      })
+      .catch(() => {
+        // An instance that cannot answer the status route is not a demo instance.
+        if (!disposed) {
+          setDemoMode(false)
+        }
+      })
+    return () => {
+      disposed = true
+    }
+  }, [client])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = tabs.findIndex(tab => tab.id === activeTab)
@@ -36,6 +65,19 @@ export const SessionForms = () => {
     const target = (next + tabs.length) % tabs.length
     setActiveTab(tabs[target].id)
     tabRefs.current[target]?.focus()
+  }
+
+  if (demoMode) {
+    return (
+      <section className="mx-auto w-full max-w-sm" aria-label="Authentification">
+        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <p className="mb-4 text-sm text-dim">
+            Instance de démonstration : l’inscription est fermée.
+          </p>
+          <SignInForm />
+        </div>
+      </section>
+    )
   }
 
   return (
