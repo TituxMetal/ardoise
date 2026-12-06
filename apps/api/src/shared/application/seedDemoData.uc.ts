@@ -1,5 +1,6 @@
 import { expenseMutation } from '~/expenses/application'
 import type { ExpenseRepository } from '~/expenses/domain'
+import type { DemoRepository } from '~/demo/domain'
 import { joinGroup, type GroupDto, type SlateView } from '~/groups/application'
 import { groupCreate, groupNameFrom, memberOf, type GroupRepository } from '~/groups/domain'
 import { paybackMutation } from '~/paybacks/application'
@@ -17,6 +18,7 @@ export type DemoSeedDeps = {
   services: ServiceRepository
   paybacks: PaybackRepository
   view: SlateView
+  demo: DemoRepository
 }
 
 export type DemoSeedOutcome = { seeded: false } | { seeded: true; slate: GroupDto }
@@ -80,6 +82,12 @@ export const seedDemoData = async (deps: DemoSeedDeps): Promise<DemoSeedOutcome>
   const bob = await deps.signUp({ ...DEMO_ACCOUNTS.bob, password: DEMO_PASSWORD })
   const memberIds: Record<DemoMember, string> = { lea: lea.id, bob: bob.id }
 
+  // Demo-ness is marked on the account and on the Group, not inferred from the
+  // dataset: the switch admits only a Demo account and a Reset erases only a
+  // Demo Group.
+  await deps.demo.markAccount(lea.id)
+  await deps.demo.markAccount(bob.id)
+
   // groupCreate mints a random Invite secret, so the fixed one has to sit on the
   // aggregate before its first save: the adapter persists a secret only when it
   // creates the Group. The second Member then joins through the joinGroup use
@@ -87,6 +95,7 @@ export const seedDemoData = async (deps: DemoSeedDeps): Promise<DemoSeedOutcome>
   const group = groupCreate(groupNameFrom(DEMO_GROUP_NAME), memberOf(lea.id, lea.name))
   group.inviteSecret = DEMO_INVITE_SECRET
   await deps.groups.save(group)
+  await deps.demo.markGroup(group.id)
 
   await joinGroup(deps.groups, deps.view)(bob.id, bob.name, DEMO_INVITE_SECRET)
 

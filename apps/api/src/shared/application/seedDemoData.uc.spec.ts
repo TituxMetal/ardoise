@@ -68,6 +68,20 @@ describe('seedDemoData', () => {
     ])
   })
 
+  it('marks the accounts it creates and the Group it creates as demo', async () => {
+    const { prisma, deps } = await createTestSeed()
+
+    await seedDemoData(deps)
+
+    const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
+    expect(users.map(user => [user.email, user.isDemo])).toEqual([
+      ['bob@ardoise.test', true],
+      ['lea@ardoise.test', true]
+    ])
+    const groups = await prisma.group.findMany()
+    expect(groups.map(group => [group.name, group.isDemo])).toEqual([['Démo Ardoise', true]])
+  })
+
   it('seeds nothing a second time and leaves the seeded data alone', async () => {
     const { prisma, deps } = await createTestSeed()
     await seedDemoData(deps)
