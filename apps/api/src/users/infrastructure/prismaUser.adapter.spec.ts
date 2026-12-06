@@ -85,6 +85,15 @@ describe('prismaUserAdapter', () => {
     expect(await adapter.count()).toBe(2)
   })
 
+  it('lists only the Demo accounts, by name, with no email', async () => {
+    const prisma = await createTestDb()
+    await seed(prisma)
+    const adapter = prismaUserAdapter(prisma)
+    await prisma.user.update({ where: { id: 'u-bob' }, data: { isDemo: true } })
+
+    expect(await adapter.listDemo()).toEqual([{ id: 'u-bob', name: 'Bob' }])
+  })
+
   it('reports whether a User holds an email', async () => {
     const prisma = await createTestDb()
     const adapter = prismaUserAdapter(prisma)

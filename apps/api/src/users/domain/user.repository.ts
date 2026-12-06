@@ -5,4 +5,9 @@ export type UserRepository = {
   count: () => Promise<number>
   /** Whether a User holds this email; the demo seed reads it to detect a half-run. */
   hasEmail: (email: string) => Promise<boolean>
+  /**
+   * The demo's allowlist, and the only way to read several Users at once: a flag,
+   * never a directory, and nothing under `/users` exposes it.
+   */
+  listDemo: () => Promise<{ id: string; name: string }[]>
 }

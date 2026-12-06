@@ -13,5 +13,13 @@ export const prismaUserAdapter = (prisma: PrismaClient): UserRepository => ({
   },
   async hasEmail(email) {
     return (await prisma.user.count({ where: { email } })) > 0
+  },
+  async listDemo() {
+    const rows = await prisma.user.findMany({
+      where: { isDemo: true },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' }
+    })
+    return rows.map(row => ({ id: row.id, name: row.name }))
   }
 })
