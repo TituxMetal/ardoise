@@ -15,7 +15,8 @@ const users = {
   listDemo: async () => [
     { id: 'u-lea', name: 'Léa' },
     { id: 'u-camille', name: 'Camille' }
-  ]
+  ],
+  findDemoById: async () => null
 }
 
 const oneGroup = [

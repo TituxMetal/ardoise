@@ -10,4 +10,20 @@ export type UserRepository = {
    * never a directory, and nothing under `/users` exposes it.
    */
   listDemo: () => Promise<{ id: string; name: string }[]>
+  /**
+   * One Demo account, resolved for the identity switch. A User who is not a Demo
+   * account answers `null` exactly as an id that does not exist, so the caller
+   * cannot tell the two apart.
+   */
+  findDemoById: (userId: string) => Promise<DemoAccountLookup | null>
+}
+
+/**
+ * A Demo account as the switch needs it: its email is what better-auth signs in
+ * with, and it never leaves the server.
+ */
+export type DemoAccountLookup = {
+  id: string
+  name: string
+  email: string
 }
