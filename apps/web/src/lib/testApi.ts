@@ -4,9 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApiDeps, createApp } from 'api/createApp'
 import { defaultDemoSettings } from 'api/demo/domain'
-import { seedDemoData } from 'api/shared/application'
+import {
+  seedDemoData,
+  type Auth,
+  type AuthSignIn,
+  type AuthSignUp,
+  type SessionUser
+} from 'api/shared/application'
 import { createAuth, createPrismaClient } from 'api/shared/infrastructure'
-import type { Auth, AuthSignIn, AuthSignUp, SessionUser } from 'api/shared/application'
 import { createDemoClient, type DemoClient } from '~features/demo'
 import { createExpensesClient, type ExpensesClient } from '~features/expenses'
 import { createGroupsClient, type GroupsClient } from '~features/groups'
