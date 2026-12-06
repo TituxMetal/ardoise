@@ -7,4 +7,10 @@ export type DemoStatus = InferResponseType<ApiClient['demo']['status']['$get'], 
 export type DemoClient = {
   /** `null` when the status route answers 404: this instance is not a demo. */
   status: () => Promise<DemoStatus | null>
+  /**
+   * Becomes the Demo account the id names, the server relaying the session
+   * cookie. No body answers; a refused id rejects, and the two refusals — a
+   * real User, an id that does not exist — read the same.
+   */
+  switch: (userId: string) => Promise<void>
 }

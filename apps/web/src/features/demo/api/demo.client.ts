@@ -13,6 +13,11 @@ export const createDemoClient = (options: HttpClientOptions = {}): DemoClient =>
         return null
       }
       return unwrap(response)
+    },
+    // The switch answers the session cookie in the browser's own cookie jar, so
+    // there is nothing to read here: `unwrap` only turns a refusal into a throw.
+    switch: async userId => {
+      await unwrap(await http.demo.sessions.$post({ json: { userId } }))
     }
   }
 }
