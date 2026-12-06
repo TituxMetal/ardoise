@@ -38,9 +38,10 @@ const restoreDemoAccount = async (
  * in; the Demo Groups next, cascade included, because the dataset is replayed from
  * an empty slate; the dataset after that, through the same use cases a browser
  * uses, so every Balance still derives from the domain rules; the Demo accounts'
- * sessions then, and only theirs; and one real sign-in last, because a hash written
- * in the wrong format is not rejected on write — it fails later as a wrong password,
- * which is indistinguishable from the real thing.
+ * sessions then, and only theirs; one real sign-in last, because a hash written in
+ * the wrong format is not rejected on write — it fails later as a wrong password,
+ * which is indistinguishable from the real thing; and that probe session deleted
+ * straight after, since a Reset signs nobody in.
  */
 export const resetDemoData =
   (deps: ResetDemoDeps) =>
@@ -64,4 +65,9 @@ export const resetDemoData =
     await deps.credentials.deleteDemoSessions()
 
     await deps.signIn(demoAccounts[0].email, DEMO_PASSWORD)
+
+    // The probe is a real session, and nothing keeps it: a Reset is a server action,
+    // nobody is signed in by it. Deleting the demo sessions again leaves behind no
+    // session this use case created — and still none of a real User's.
+    await deps.credentials.deleteDemoSessions()
   }

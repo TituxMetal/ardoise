@@ -159,6 +159,15 @@ describe('resetDemoData', () => {
     })
   })
 
+  it('leaves no session behind: the closing sign-in is deleted with the demo sessions', async () => {
+    const { prisma, deps, seedDeps } = await createTestReset()
+    await seedDemoData(seedDeps)
+
+    await resetDemoData(deps)(LATER)
+
+    expect(await prisma.session.count()).toBe(0)
+  })
+
   it('is the seed on an empty user table', async () => {
     const { prisma, deps } = await createTestReset()
 
