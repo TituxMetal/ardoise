@@ -30,7 +30,7 @@ const createTestBoot = async (demoMode: boolean) => {
   const prisma = createPrismaClient(url)
   const demoSettings = { ...defaultDemoSettings, demoMode }
   const deps: DemoSeedOnBootDeps = {
-    ...createApiDeps(prisma, demoSettings),
+    ...createApiDeps(prisma),
     signUp: createAuth(prisma, demoSettings).signUp,
     demoMode,
     now: new Date('2026-12-06T10:00:00.000Z')

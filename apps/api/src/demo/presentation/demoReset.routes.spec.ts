@@ -39,7 +39,7 @@ const createDemoInstance = async (overrides: Partial<DemoSettings> = {}) => {
   }
   const auth = createAuth(prisma, demoSettings)
   await demoSeedOnBoot({
-    ...createApiDeps(prisma, demoSettings),
+    ...createApiDeps(prisma),
     signUp: auth.signUp,
     demoMode: demoSettings.demoMode,
     now: NOW

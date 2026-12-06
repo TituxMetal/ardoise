@@ -27,11 +27,12 @@ import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { mapException, requireSession } from '~/shared/presentation'
 import { getSlate } from '~/groups/application'
 
-/** The deps the HTTP app and the demo seed both compose. */
-export const createApiDeps = (
-  prisma: PrismaClient,
-  demoSettings: DemoSettings = defaultDemoSettings
-) => {
+/**
+ * The adapters and the Slate view the HTTP app and the demo seed both compose. The
+ * demo settings are not among them: the app and the auth options take them as their
+ * own argument, and nothing here reads them.
+ */
+export const createApiDeps = (prisma: PrismaClient) => {
   const groups = prismaGroupAdapter(prisma)
   const expenses = prismaExpenseAdapter(prisma)
   const services = prismaServiceAdapter(prisma)
@@ -45,8 +46,7 @@ export const createApiDeps = (
     paybacks,
     users,
     view: getSlate(groups, expenses, services, paybacks),
-    demo,
-    demoSettings
+    demo
   }
 }
 
@@ -61,10 +61,7 @@ export const createApp = (
   auth: Auth & AuthSignIn & AuthSignUp = createAuth(prisma),
   demoSettings: DemoSettings = defaultDemoSettings
 ) => {
-  const { groups, expenses, services, paybacks, users, view, demo } = createApiDeps(
-    prisma,
-    demoSettings
-  )
+  const { groups, expenses, services, paybacks, users, view, demo } = createApiDeps(prisma)
 
   // The Reset's one gate: every request passes through it, the boot seeded with the
   // same dataset writer, and the panel presses the same path.

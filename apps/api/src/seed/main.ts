@@ -9,7 +9,7 @@ const demoSettings = demoSettingsFrom(process.env)
 const prisma = createPrismaClient()
 const auth = createAuth(prisma, demoSettings)
 const outcome = await demoSeedOnBoot({
-  ...createApiDeps(prisma, demoSettings),
+  ...createApiDeps(prisma),
   signUp: auth.signUp,
   demoMode: demoSettings.demoMode,
   now: new Date()
