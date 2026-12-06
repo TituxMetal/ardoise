@@ -27,24 +27,36 @@ const migrationsSql = readdirSync(migrationsDir)
 
 const url = process.env.DATABASE_URL ?? ''
 
-if (!url.startsWith('file:')) {
+// An absolute file URL only: `file:./prisma/dev.db` would be resolved by libSQL against
+// the cwd and by `fileURLToPath` against the root, so this script would delete one file
+// and migrate another. Refusing relative DSNs is what keeps that apart.
+if (!url.startsWith('file:/')) {
   throw new Error(
-    `prepareDatabase: DATABASE_URL must name a file: database, got "${url || 'nothing'}".`
+    `prepareDatabase: DATABASE_URL must be an absolute file: URL, got "${url || 'nothing'}".`
   )
 }
 
 const databasePath = fileURLToPath(url)
 
-// The reset destroys the database, so nothing may be using it. A running suite answers on
-// the API port before its web server even listens, which makes this probe a reliable
-// "is another run using this file?" — Playwright guards the web port on its own, before
-// it runs this command.
+// The reset destroys the database, so nothing may be using it. A suite that is up answers
+// on both its ports, and one that is still booting answers on the API port before its web
+// server listens — so checking both is what asks "is another run on this file?". Both are
+// required for the same reason: a missing one would skip the guard silently.
+const webOrigin = process.env.WEB_ORIGIN
 const apiPort = process.env.API_PORT
 
-if (apiPort && (await isPortTaken(Number(apiPort)))) {
+if (!webOrigin || !apiPort) {
   throw new Error(
-    `prepareDatabase: the API port ${apiPort} is already in use, so another run may own ${databasePath}; refusing to reset it.`
+    'prepareDatabase: WEB_ORIGIN and API_PORT are required; run this via `vp run test:e2e`.'
   )
+}
+
+for (const port of [new URL(webOrigin).port, apiPort]) {
+  if (await isPortTaken(Number(port))) {
+    throw new Error(
+      `prepareDatabase: port ${port} is already in use, so another run may own ${databasePath}; refusing to reset it.`
+    )
+  }
 }
 
 for (const suffix of databaseSuffixes) {

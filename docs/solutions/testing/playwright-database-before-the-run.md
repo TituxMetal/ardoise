@@ -37,28 +37,42 @@ replay `prisma/migrations/*/migration.sql`) is what makes two runs in a row beha
 same. Replaying the SQL is the idiom `apps/web/src/lib/testApi.ts` already uses for the
 component layer.
 
-## Own the ports too
+## Two servers, one suite: readiness is not the URL
 
-A database of its own is only half of it: the suite must also be sure the API answering
-the proxy is the one it started. `reuseExistingServer: false` guards the web URL, but
-nothing guarded the API port — and `bun --watch` **keeps running** after `Bun.serve`
-fails to bind, so a foreign API on `:3001` let the whole suite pass while writing its
-users into that process's database.
+`reuseExistingServer: false` reads like "never use a server I did not start". It is not:
+Playwright checks whether the URL is free **before** spawning the command, and then, while
+waiting, accepts an HTTP answer from **any** server that came up there first. A second
+`vp run test:e2e` starting ~300 ms after the first had its own server fail
+(`port 3001 is already in use`) and still reported 11 passed, against the first run's web
+server, API and database. A false green is the worst outcome this suite can produce.
 
-`startApi` probes the port before it spawns anything (`apps/web/portCheck.ts`), and
-`prepareDatabase.ts` refuses to delete the database while something answers there, so the
-destructive step never runs against a file another run may own. The web port needs no
-check of its own: Playwright refuses a taken `url` before it runs the command at all.
+`webServer.wait.stdout` closes it: Playwright waits for the URL line on **our own
+process's stdout**, and races that against the process exiting. A foreign server cannot
+print into our stdout, so adoption is impossible, and if our server dies the run fails
+loudly with its own error. `url` is deliberately gone — setting both makes Playwright
+race them, and the URL wins exactly when a stranger owns the port.
 
-A probe is check-then-use, so a process racing us into the window between the probe and
-Bun's bind still gets through. Watching the API's ready line would close it, and it was
-built and then removed: two processes fighting over a fixed port is an operator mistake
-no test can produce, and the watchdog cost more surface than the hole it covered. If
-concurrent runs ever become a requirement, the answer is a database per run, not a
-watchdog.
+The same reasoning explains which side owns the port probe. `startApi` cannot hold it:
+Vite re-runs `configureServer` on a config change _before_ closing the old server, so a
+probe there sees its own API child and refuses the restart. The probe belongs to the
+preflight, `apps/web/e2e/prepareDatabase.ts`, which runs once, before anything is opened:
+it refuses to reset the database while anything answers on the suite's ports, and it
+requires `WEB_ORIGIN` and `API_PORT` so the guard cannot be skipped silently.
+
+Measured after the fix, launches 0.25 s to 2.5 s apart: exactly one run green, the other
+stopped before it ran a test, with a message naming the port.
+
+## The lock is only as good as its path
+
+`prepareDatabase.ts` deletes a file, so what it deletes must be the file the client opens.
+`fileURLToPath('file:./prisma/dev.db')` yields `/prisma/dev.db` while libSQL resolves the
+same DSN against the process cwd: a relative `DATABASE_URL` made the script migrate one
+file and delete another — in the worst case `dev.db` (the exact value in
+`apps/api/.env`). It now refuses anything that is not an absolute `file:/` URL.
 
 ## Where it lives
 
 - `playwright.config.ts` — ports, database URL, `reuseExistingServer: false`.
-- `apps/web/e2e/prepareDatabase.ts` — the reset and the migrations.
+- `apps/web/e2e/prepareDatabase.ts` — the reset, the migrations, the port refusal.
+- `apps/web/portCheck.ts` — "is something answering there?", shared.
 - `docs/architecture.md` (`## Tests`) — the layer it belongs to.
