@@ -32,14 +32,14 @@ if (!url.startsWith('file:')) {
   )
 }
 
-const databasePath = url.slice('file:'.length)
+const databasePath = fileURLToPath(url)
 
 for (const suffix of databaseSuffixes) {
   rmSync(`${databasePath}${suffix}`, { force: true })
 }
 
-const sqlite = createClient({ url })
-await sqlite.executeMultiple(migrationsSql)
-sqlite.close()
+const client = createClient({ url })
+await client.executeMultiple(migrationsSql)
+client.close()
 
 console.log(`e2e database ready at ${databasePath}`)
