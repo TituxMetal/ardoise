@@ -24,7 +24,8 @@ const repository = (found: Group | null, renamed: string[] = []): GroupRepositor
   rename: async (id, name) => {
     renamed.push(`${id}:${name}`)
   },
-  leave: async () => undefined
+  leave: async () => undefined,
+  deleteDemo: async () => 0
 })
 
 describe('renameGroup', () => {

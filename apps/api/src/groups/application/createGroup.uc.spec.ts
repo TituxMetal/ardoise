@@ -23,7 +23,8 @@ const repository = (saved: Group[] = []): GroupRepository => ({
   findByUserId: async () => saved,
   findByInviteSecret: async () => saved[0] ?? null,
   rename: async () => undefined,
-  leave: async () => undefined
+  leave: async () => undefined,
+  deleteDemo: async () => 0
 })
 
 describe('createGroup', () => {

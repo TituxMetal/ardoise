@@ -75,5 +75,12 @@ export const prismaGroupAdapter = (prisma: PrismaClient): GroupRepository => ({
       prisma.member.deleteMany({ where: { groupId: id, userId } }),
       prisma.group.deleteMany({ where: { id, members: { none: {} } } })
     ])
+  },
+
+  // One statement over the demo flag: SQLite cascades the seats, the Expenses,
+  // the Services and the Paybacks of every Group it takes.
+  async deleteDemo() {
+    const { count } = await prisma.group.deleteMany({ where: { isDemo: true } })
+    return count
   }
 })

@@ -27,7 +27,8 @@ const repository = (groups: Group[]): GroupRepository => ({
   findByUserId: async () => groups,
   findByInviteSecret: async () => groups[0] ?? null,
   rename: async () => undefined,
-  leave: async () => undefined
+  leave: async () => undefined,
+  deleteDemo: async () => 0
 })
 
 describe('listGroups', () => {

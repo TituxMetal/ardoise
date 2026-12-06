@@ -155,6 +155,48 @@ describe('prismaGroupAdapter', () => {
     expect(await adapter.findByUserId('u-lea')).toEqual([])
   })
 
+  it('erases every Demo Group with its whole Slate and leaves a real Group alone', async () => {
+    const prisma = await createTestDb()
+    await seedUser(prisma, 'u-lea', 'Léa')
+    await seedUser(prisma, 'u-bob', 'Bob')
+    await seedUser(prisma, 'u-camille', 'Camille')
+    const adapter = prismaGroupAdapter(prisma)
+    await adapter.save(potes)
+    await adapter.save(coworkers)
+    await prisma.group.update({ where: { id: 'g1' }, data: { isDemo: true } })
+    await prisma.expense.create({
+      data: {
+        id: 'e1',
+        groupId: 'g1',
+        label: 'Courses',
+        day: '2026-01-01',
+        amount: 3000,
+        payerId: 'u-lea',
+        parts: { create: [{ userId: 'u-bob', amount: 1500, ordinal: 0 }] }
+      }
+    })
+    await prisma.service.create({
+      data: {
+        id: 's1',
+        groupId: 'g1',
+        label: 'Bricolage',
+        day: '2026-01-01',
+        amount: 2000,
+        providerId: 'u-lea',
+        parts: { create: [{ userId: 'u-bob', amount: 1000, ordinal: 0 }] }
+      }
+    })
+
+    const deleted = await adapter.deleteDemo()
+
+    expect(deleted).toBe(1)
+    expect(await adapter.findById('g1')).toBeNull()
+    expect(await prisma.member.count({ where: { groupId: 'g1' } })).toBe(0)
+    expect(await prisma.expense.count({ where: { groupId: 'g1' } })).toBe(0)
+    expect(await prisma.service.count({ where: { groupId: 'g1' } })).toBe(0)
+    expect(await adapter.findById('g2')).toEqual(coworkers)
+  })
+
   it('deletes the Group when both Members leave concurrently', async () => {
     const prisma = await createTestDb()
     await seedUser(prisma, 'u-lea', 'Léa')
