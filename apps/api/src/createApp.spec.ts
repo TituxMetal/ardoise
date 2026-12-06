@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { createPrismaClient } from '~/shared/infrastructure'
+import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
+import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { createApp } from './createApp'
 
 const sessionSql = readFileSync(
@@ -84,7 +85,7 @@ const demoFlagsSql = readFileSync(
   'utf8'
 )
 
-const createTestApp = async () => {
+const createTestHarness = async (demoSettings: DemoSettings = defaultDemoSettings) => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
@@ -92,8 +93,12 @@ const createTestApp = async () => {
     `${sessionSql}\n${groupSql}\n${groupSecretSql}\n${expenseSql}\n${serviceSql}\n${paybackSql}\n${renameSql}\n${expenseColumnSql}\n${inviteSecretSql}\n${groupIdSql}\n${paybackDaySql}\n${demoFlagsSql}`
   )
   sqlite.close()
-  return createApp(createPrismaClient(url))
+  const prisma = createPrismaClient(url)
+  const auth = createAuth(prisma, demoSettings)
+  return { prisma, auth, app: createApp(prisma, auth, demoSettings) }
 }
+
+const createTestApp = async () => (await createTestHarness()).app
 
 const credentials = {
   email: 'lea@example.com',
@@ -187,5 +192,48 @@ describe('app', () => {
       body: JSON.stringify({ name: 'Potes de Bob' })
     })
     expect(response.status).toBe(201)
+  })
+})
+
+const changePassword = (app: ReturnType<typeof createApp>, cookie: string) =>
+  app.request('/auth/change-password', {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ currentPassword: credentials.password, newPassword: 'password5678' })
+  })
+
+const signIn = (app: ReturnType<typeof createApp>) =>
+  app.request('/auth/sign-in/email', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: credentials.email, password: credentials.password })
+  })
+
+describe('the credential surface', () => {
+  it('opens sign-up, sign-in and change-password outside demo mode', async () => {
+    const { app } = await createTestHarness()
+    const opened = await signUp(app)
+
+    const signedIn = await signIn(app)
+    const changed = await changePassword(app, cookieHeader(signedIn))
+
+    expect(opened.status).toBe(200)
+    expect(signedIn.status).toBe(200)
+    expect(changed.status).toBe(200)
+  })
+
+  it('closes sign-up and change-password in demo mode while sign-in still answers', async () => {
+    const { app, auth } = await createTestHarness({ ...defaultDemoSettings, demoMode: true })
+    // The server's own sign-up runs outside the HTTP router, so the demo can still
+    // create the account the browser is about to sign in as.
+    await auth.signUp({ ...credentials, password: credentials.password })
+    const opened = await signIn(app)
+
+    const signUpAttempt = await signUp(app)
+    const changeAttempt = await changePassword(app, cookieHeader(opened))
+
+    expect(opened.status).toBe(200)
+    expect(signUpAttempt.status).toBe(404)
+    expect(changeAttempt.status).toBe(404)
   })
 })
