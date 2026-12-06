@@ -1,6 +1,7 @@
-import { createApp } from './createApp'
+import { demoSeedOnBoot } from '~/demo/application'
 import { demoSettingsFrom } from '~/demo/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
+import { createApiDeps, createApp } from './createApp'
 
 // The one place the demo configuration is read out of the environment:
 // everything downstream receives it as a parameter, so no spec has to mutate
@@ -8,10 +9,30 @@ import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 const port = Number(process.env.PORT ?? 3000)
 const demoSettings = demoSettingsFrom(process.env)
 const prisma = createPrismaClient()
+const auth = createAuth(prisma, demoSettings)
+
+// A demo instance seeds itself before the API serves, and only while the user
+// table is empty. The container runs the migrations first (`docker/start.sh`),
+// so a fresh volume comes up populated with no second variable to remember.
+const seed = await demoSeedOnBoot({
+  ...createApiDeps(prisma, demoSettings),
+  signUp: auth.signUp,
+  demoMode: demoSettings.demoMode
+})
+
+if (seed.seeded) {
+  console.log(
+    `Demo dataset seeded: Group "${seed.slate.name}" (${seed.slate.members.length} Members); ` +
+      `Expenses: ${seed.slate.expenses.length}, Services: ${seed.slate.services.length}, ` +
+      `Paybacks: ${seed.slate.paybacks.length}; invite /invites/${seed.slate.invite.secret}`
+  )
+} else if (seed.reason === 'not-empty') {
+  console.log('Demo dataset skipped: the user table is not empty.')
+}
 
 Bun.serve({
   port,
-  fetch: createApp(prisma, createAuth(prisma, demoSettings), demoSettings).fetch
+  fetch: createApp(prisma, auth, demoSettings).fetch
 })
 
 console.log(`api listening on http://localhost:${port}`)
