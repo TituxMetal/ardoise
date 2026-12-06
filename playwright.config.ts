@@ -43,21 +43,26 @@ const server = (options: {
   // `env` replaces the environment, so `process.env` rides along: without PATH and the
   // rest the server cannot start. A variable set here beats `apps/api/.env`, which is
   // what keeps `DATABASE_URL` off the developer's `dev.db`.
+  //
+  // The spread is not enough for the demo's own variables, though: it carries whatever
+  // the shell that ran the suite happens to export. `DEMO_MODE=true` in a developer's
+  // profile would turn the "normal" server into a demo instance, close registration
+  // there and fail every journey that registers an account. So every demo variable is
+  // stated here for both servers, and none of them is inherited. The intervals are the
+  // API's defaults, restated because this file cannot import them without dragging the
+  // API's aliases into Playwright's loader.
   env: {
     ...process.env,
     DATABASE_URL: options.databaseUrl,
     API_PORT: String(options.apiPort),
     BETTER_AUTH_URL: `http://localhost:${options.apiPort}`,
     WEB_ORIGIN: options.origin,
-    ...(options.demoMode
-      ? {
-          DEMO_MODE: 'true',
-          // One second, so a Playwright retry can press the Reset again: the default
-          // five minutes would answer the second press with a 409 and fail the retry
-          // for the wrong reason.
-          DEMO_RESET_MIN_INTERVAL: '1'
-        }
-      : {})
+    DEMO_MODE: options.demoMode ? 'true' : 'false',
+    DEMO_RESET_TTL: '86400',
+    // One second on the demo instance, so a Playwright retry can press the Reset again:
+    // the default five minutes would answer the second press with a 409 and fail the
+    // retry for the wrong reason.
+    DEMO_RESET_MIN_INTERVAL: options.demoMode ? '1' : '300'
   },
   timeout: 120_000
 })
