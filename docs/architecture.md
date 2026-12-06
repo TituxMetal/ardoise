@@ -23,23 +23,29 @@ The composition root lives at `apps/api/src/createApp.ts`. The web imports `AppT
 
 ## API
 
-Folders by vocabulary (`groups`, `expenses`, `services`, `paybacks`, `users`), plus `shared/` for everything shared between vocabularies. Entry points sit at the `src/` root, like NestJS `main.ts`:
+Folders by vocabulary (`groups`, `expenses`, `services`, `paybacks`, `users`, `demo`), plus `shared/` for everything shared between vocabularies. Entry points sit at the `src/` root, like NestJS `main.ts`:
 
 ```text
 apps/api/src/
   main.ts, createApp.ts       bootstrap + composition
-  groups/  expenses/  services/  paybacks/  users/
+  groups/  expenses/  services/  paybacks/  users/  demo/
     domain/           entities, value objects, pure rules, persistence ports
     application/      use cases, DTOs, mappers to DTO
     infrastructure/   Prisma adapters, mappers to persistence
     presentation/     Hono routes
   shared/
-    domain/           amount, part, balance, domain errors
+    domain/           amount, part, balance, demo settings, domain errors
     application/      capacity ports (auth), the demo seed
     infrastructure/   prisma client, auth adapter
     presentation/     shared middleware, error filter
   seed/               the demo dataset entry
 ```
+
+`demo` is the sixth vocabulary, under `/demo/*`: it reads the demo flags of Users and
+Groups, the switch, the Reset and the panel's status. It sits beside the others
+rather than inside `shared/`, because it owns routes and rules of its own; what it
+shares with the rest — the settings the app and the auth options are built from, the
+dataset writers — lives in `shared/` instead, so `shared/` never imports `demo/`.
 
 No `class`. No `function` keyword. A use case is `export const createPayback = (deps) => async (input) => { … }` — never `{ execute() }`.
 
@@ -48,15 +54,22 @@ No `class`. No `function` keyword. A use case is `export const createPayback = (
 
 HTTP English, bijection with `GLOSSARY.md`:
 
-| Term    | Resource   |
-| ------- | ---------- |
-| Group   | `groups`   |
-| Member  | `members`  |
-| Expense | `expenses` |
-| Service | `services` |
-| Payback | `paybacks` |
-| Balance | `balances` |
-| Invite  | `invites`  |
+| Term         | Resource                   |
+| ------------ | -------------------------- |
+| Group        | `groups`                   |
+| Member       | `members`                  |
+| Expense      | `expenses`                 |
+| Service      | `services`                 |
+| Payback      | `paybacks`                 |
+| Balance      | `balances`                 |
+| Invite       | `invites`                  |
+| Demo account | `demo/status` → `accounts` |
+| Demo Group   | `demo/status` → `groups`   |
+| Reset        | `demo/reset`               |
+
+The demo surface is the exception the table's last rows record: it answers the demo
+vocabulary a Visitor acts on rather than a resource of the product's own, and it is
+mounted only on a Demo instance, where every other answer under `/demo/*` is a `404`.
 
 ## Web
 

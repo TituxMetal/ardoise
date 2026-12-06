@@ -1,7 +1,12 @@
 /**
- * What the demo feature needs to know, handed to the app and the auth options
+ * What a demo instance needs to know, handed to the app and the auth options
  * instead of read deep inside them: the flag, the two Reset intervals, and the
  * clock the demo days are counted from. The API entry point builds it once.
+ *
+ * It sits in `shared/domain`, not in the demo vocabulary, because several
+ * vocabularies read it: the demo mount gates itself on the flag, and the auth
+ * adapter closes the credential surface on it. A port they share belongs beside
+ * `amount` and `balance`, not inside one of the readers.
  */
 export type DemoSettings = {
   /** Whether this instance hands itself to a visitor: the switch, the Reset, the closed doors. */

@@ -8,4 +8,4 @@ export {
   demoResetIsDue,
   demoResetRetryAt
 } from './demoReset.rule'
-export { defaultDemoSettings, demoSettingsFrom, type DemoSettings } from './demoSettings.rule'
+export { defaultDemoSettings, demoSettingsFrom, type DemoSettings } from '~/shared/domain'

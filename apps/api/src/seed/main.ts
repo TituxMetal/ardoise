@@ -1,5 +1,5 @@
 import { demoSeedOnBoot } from '~/demo/application'
-import { demoSettingsFrom } from '~/demo/domain'
+import { demoSettingsFrom } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { createApiDeps } from '~/createApp'
 import { DEMO_INVITE_SECRET } from '~/shared/application'
