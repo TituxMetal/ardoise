@@ -29,7 +29,8 @@ export default defineConfig({
     // Never a server the suite did not start: reuse would put the run back on `dev.db`.
     reuseExistingServer: false,
     // `env` replaces the environment, so `process.env` rides along: without PATH and the
-    // rest the server cannot start.
+    // rest the server cannot start. A variable set here beats `apps/api/.env`, which is
+    // what keeps `DATABASE_URL` off the developer's `dev.db`.
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,
