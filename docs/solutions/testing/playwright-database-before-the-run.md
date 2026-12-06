@@ -45,19 +45,17 @@ nothing guarded the API port — and `bun --watch` **keeps running** after `Bun.
 fails to bind, so a foreign API on `:3001` let the whole suite pass while writing its
 users into that process's database.
 
-Two guards, and they answer different questions:
+`startApi` probes the port before it spawns anything (`apps/web/portCheck.ts`), and
+`prepareDatabase.ts` refuses to delete the database while something answers there, so the
+destructive step never runs against a file another run may own. The web port needs no
+check of its own: Playwright refuses a taken `url` before it runs the command at all.
 
-- `startApi` probes the port before it spawns anything (`apps/web/portCheck.ts`), so the
-  common case fails at once with a message that names the port.
-- A probe is check-then-use: another process can take the port in the gap. So the dev
-  server **does not listen until the API it started prints its `listening on` line**.
-  That line is the only proof of ownership a probe cannot give, and a bind failure never
-  prints it, so the web server dies instead of proxying a stranger.
-
-The same ordering protects the reset: `prepareDatabase.ts` refuses to delete the database
-while something answers on the API port, and because a booting suite has its API up
-before its web server listens, that is exactly "another run owns this file". The web port
-needs no check of its own: Playwright refuses `url` conflicts before it runs the command.
+A probe is check-then-use, so a process racing us into the window between the probe and
+Bun's bind still gets through. Watching the API's ready line would close it, and it was
+built and then removed: two processes fighting over a fixed port is an operator mistake
+no test can produce, and the watchdog cost more surface than the hole it covered. If
+concurrent runs ever become a requirement, the answer is a database per run, not a
+watchdog.
 
 ## Where it lives
 
