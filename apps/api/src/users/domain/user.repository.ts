@@ -11,7 +11,7 @@ export type UserRepository = {
    * because the Reset matches a Demo account to the identity it restores; it is not
    * a search key and nobody searches by it.
    */
-  listDemo: () => Promise<{ id: string; name: string; email: string }[]>
+  listDemo: () => Promise<DemoAccountLookup[]>
   /**
    * One Demo account, resolved for the identity switch. A User who is not a Demo
    * account answers `null` exactly as an id that does not exist, so the caller
@@ -21,8 +21,10 @@ export type UserRepository = {
 }
 
 /**
- * A Demo account as the switch needs it: its email is what better-auth signs in
- * with, and it never leaves the server.
+ * A Demo account as the demo's reads need it, named once because two capacities
+ * answer it: its id is what the switch is asked for, its name is what the panel
+ * shows, and its email is what better-auth signs in with. The email is never a
+ * search key, and it never leaves the server.
  */
 export type DemoAccountLookup = {
   id: string
