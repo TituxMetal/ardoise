@@ -24,7 +24,8 @@ describe('previewInvite', () => {
       'g1',
       groupNameReconstitute('Potes de Bob'),
       [memberOf('u1', 'Léa'), memberOf('u2', 'Bob')],
-      'secret'
+      'secret',
+      false
     )
     const preview = previewInvite(repository(group))
 

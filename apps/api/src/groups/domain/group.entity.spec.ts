@@ -9,7 +9,7 @@ const bob = memberOf('u-bob', 'Bob')
 
 describe('Group', () => {
   it('creates a Group with the creator as its first Member', () => {
-    const group = groupCreate(name, lea)
+    const group = groupCreate(name, lea, false)
 
     expect(group.id).toEqual(expect.any(String))
     expect(group.inviteSecret).toEqual(expect.any(String))
@@ -17,14 +17,14 @@ describe('Group', () => {
   })
 
   it('tells whether a User sits in the Group', () => {
-    const group = groupCreate(name, lea)
+    const group = groupCreate(name, lea, false)
 
     expect(groupHasMember(group, 'u-lea')).toBe(true)
     expect(groupHasMember(group, 'u-bob')).toBe(false)
   })
 
   it('adds a new Member', () => {
-    const group = groupCreate(name, lea)
+    const group = groupCreate(name, lea, false)
 
     groupAddMember(group, bob)
 
@@ -32,7 +32,7 @@ describe('Group', () => {
   })
 
   it('keeps the Member list unchanged for an existing User', () => {
-    const group = groupCreate(name, lea)
+    const group = groupCreate(name, lea, false)
 
     groupAddMember(group, lea)
 
@@ -40,8 +40,14 @@ describe('Group', () => {
   })
 
   it('reconstitutes a Group without validation', () => {
-    const group = groupReconstitute('g1', name, [lea], 'secret-1')
+    const group = groupReconstitute('g1', name, [lea], 'secret-1', true)
 
-    expect(group).toEqual({ id: 'g1', name, members: [lea], inviteSecret: 'secret-1' })
+    expect(group).toEqual({
+      id: 'g1',
+      name,
+      members: [lea],
+      inviteSecret: 'secret-1',
+      isDemo: true
+    })
   })
 })

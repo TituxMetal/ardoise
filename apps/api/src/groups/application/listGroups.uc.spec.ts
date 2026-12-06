@@ -12,13 +12,15 @@ const potes = groupReconstitute(
   'g1',
   groupNameReconstitute('Potes de Bob'),
   [memberOf('u-lea', 'Léa')],
-  'secret'
+  'secret',
+  false
 )
 const coworkers = groupReconstitute(
   'g2',
   groupNameReconstitute('Collègues'),
   [memberOf('u-lea', 'Léa')],
-  'secret'
+  'secret',
+  false
 )
 
 const repository = (groups: Group[]): GroupRepository => ({

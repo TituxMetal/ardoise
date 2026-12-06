@@ -1,6 +1,10 @@
 import type { Group } from './group.entity'
 
 export type GroupRepository = {
+  /**
+   * Creates the Group with the Demo flag it carries, or adds the Members it is
+   * missing. Demo-ness is a fact of creation and is never rewritten by a save.
+   */
   save: (group: Group) => Promise<void>
   findById: (id: string) => Promise<Group | null>
   findByUserId: (userId: string) => Promise<Group[]>

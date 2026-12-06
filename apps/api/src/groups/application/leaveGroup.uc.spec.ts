@@ -32,7 +32,8 @@ describe('leaveGroup', () => {
           'g1',
           groupNameReconstitute('Potes de Bob'),
           [memberOf('u1', 'Léa'), memberOf('u2', 'Bob')],
-          'secret'
+          'secret',
+          false
         ),
         calls
       )
@@ -51,7 +52,8 @@ describe('leaveGroup', () => {
           'g1',
           groupNameReconstitute('Potes de Bob'),
           [memberOf('u1', 'Léa')],
-          'secret'
+          'secret',
+          false
         ),
         calls
       )

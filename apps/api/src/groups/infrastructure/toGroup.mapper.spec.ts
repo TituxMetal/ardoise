@@ -7,6 +7,7 @@ describe('toGroup', () => {
       id: 'g1',
       name: 'Potes de Bob',
       inviteSecret: 'secret-1',
+      isDemo: true,
       members: [
         { userId: 'u-lea', name: 'Léa' },
         { userId: 'u-bob', name: 'Bob' }
@@ -17,6 +18,7 @@ describe('toGroup', () => {
       id: 'g1',
       name: { value: 'Potes de Bob' },
       inviteSecret: 'secret-1',
+      isDemo: true,
       members: [
         { userId: 'u-lea', name: 'Léa' },
         { userId: 'u-bob', name: 'Bob' }
@@ -25,7 +27,13 @@ describe('toGroup', () => {
   })
 
   it('maps a Group without Members', () => {
-    const group = toGroup({ id: 'g1', name: 'Potes de Bob', inviteSecret: 'secret-1', members: [] })
+    const group = toGroup({
+      id: 'g1',
+      name: 'Potes de Bob',
+      inviteSecret: 'secret-1',
+      isDemo: false,
+      members: []
+    })
 
     expect(group.members).toEqual([])
   })

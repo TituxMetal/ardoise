@@ -4,7 +4,6 @@ import { demoStatus } from './demoStatus.uc'
 
 const demo = (groups: Awaited<ReturnType<DemoRepository['readGroups']>>): DemoRepository => ({
   markAccount: async () => {},
-  markGroup: async () => {},
   readGroups: async () => groups
 })
 
@@ -16,7 +15,8 @@ const users = {
     { id: 'u-lea', name: 'Léa', email: 'lea@ardoise.test' },
     { id: 'u-camille', name: 'Camille', email: 'camille@example.com' }
   ],
-  findDemoById: async () => null
+  findDemoById: async () => null,
+  isDemoAccount: async () => false
 }
 
 const oneGroup = [

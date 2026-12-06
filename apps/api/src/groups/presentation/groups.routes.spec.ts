@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { createPrismaClient } from '~/shared/infrastructure'
+import { createPrismaClient, createAuth } from '~/shared/infrastructure'
+import { defaultDemoSettings } from '~/shared/domain'
 import { createApp } from '~/createApp'
 import type { GroupDto } from '../application'
 
@@ -100,7 +101,7 @@ const demoFlagsSql = readFileSync(
   'utf8'
 )
 
-const createTestApp = async () => {
+const createTestDb = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
@@ -108,7 +109,21 @@ const createTestApp = async () => {
     `${sessionSql}\n${groupSql}\n${groupSecretSql}\n${expenseSql}\n${serviceSql}\n${paybackSql}\n${renameSql}\n${expenseColumnSql}\n${inviteSecretSql}\n${groupIdSql}\n${paybackDaySql}\n${demoFlagsSql}`
   )
   sqlite.close()
-  return createApp(createPrismaClient(url))
+  return createPrismaClient(url)
+}
+
+const createTestApp = async () => createApp(await createTestDb())
+
+/**
+ * A demo instance, with one deliberate seam: the auth it mounts is a normal one.
+ * A demo instance closes better-auth's sign-up path, and this spec needs to open
+ * both the Demo account and the real User whose Group the Reset must leave alone.
+ * The Reset is mounted by the demo settings alone, so the two do not have to agree.
+ */
+const createDemoTestApp = async () => {
+  const prisma = await createTestDb()
+  const app = createApp(prisma, createAuth(prisma), { ...defaultDemoSettings, demoMode: true })
+  return { app, prisma }
 }
 
 const credentials = {
@@ -486,5 +501,45 @@ describe('groups', () => {
       code: 'UNAUTHORIZED',
       message: 'Session requise'
     })
+  })
+
+  it('makes a Group a Demo account created a Demo Group, which a Reset erases', async () => {
+    const { app, prisma } = await createDemoTestApp()
+    const lea = await signUp(app)
+    await prisma.user.update({
+      where: { email: credentials.email },
+      data: { isDemo: true }
+    })
+    const demoGroup = await createGroup(app, cookieHeader(lea), 'Ardoise de la démo')
+    const bob = await signUp(app, {
+      email: 'bob@example.com',
+      password: 'password1234',
+      name: 'Bob'
+    })
+    const realGroup = await createGroup(app, cookieHeader(bob), 'Potes de Bob')
+    const demoGroupId = ((await demoGroup.json()) as GroupDto).id
+    const realGroupId = ((await realGroup.json()) as GroupDto).id
+
+    const reset = await app.request('/demo/reset', { method: 'POST' })
+
+    expect(reset.status).toBe(200)
+    expect(await prisma.group.findUnique({ where: { id: demoGroupId } })).toBeNull()
+    expect(await prisma.group.findUnique({ where: { id: realGroupId } })).not.toBeNull()
+  })
+
+  it('leaves a real User’s Group out of the Demo Group set', async () => {
+    const { app, prisma } = await createDemoTestApp()
+    const bob = await signUp(app, {
+      email: 'bob@example.com',
+      password: 'password1234',
+      name: 'Bob'
+    })
+    const created = await createGroup(app, cookieHeader(bob), 'Potes de Bob')
+    const { id } = (await created.json()) as GroupDto
+
+    const reset = await app.request('/demo/reset', { method: 'POST' })
+
+    expect(reset.status).toBe(200)
+    expect(await prisma.group.findUnique({ where: { id } })).not.toBeNull()
   })
 })

@@ -28,5 +28,8 @@ export const prismaUserAdapter = (prisma: PrismaClient): UserRepository => ({
       where: { id: userId, isDemo: true },
       select: { id: true, name: true, email: true }
     })
+  },
+  async isDemoAccount(userId) {
+    return (await prisma.user.count({ where: { id: userId, isDemo: true } })) > 0
   }
 })

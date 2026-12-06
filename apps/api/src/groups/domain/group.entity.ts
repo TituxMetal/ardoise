@@ -6,21 +6,29 @@ export type Group = {
   name: GroupName
   members: Member[]
   inviteSecret: string
+  /**
+   * Whether this is a Demo Group: a Group a Demo account created. A Reset erases
+   * every one of them, with its Slate and its seats. Every creation path has to
+   * answer the question, which is why `groupCreate` demands it.
+   */
+  isDemo: boolean
 }
 
-export const groupCreate = (name: GroupName, creator: Member): Group => ({
+export const groupCreate = (name: GroupName, creator: Member, isDemo: boolean): Group => ({
   id: crypto.randomUUID(),
   name,
   members: [creator],
-  inviteSecret: crypto.randomUUID()
+  inviteSecret: crypto.randomUUID(),
+  isDemo
 })
 
 export const groupReconstitute = (
   id: string,
   name: GroupName,
   members: Member[],
-  inviteSecret: string
-): Group => ({ id, name, members, inviteSecret })
+  inviteSecret: string,
+  isDemo: boolean
+): Group => ({ id, name, members, inviteSecret, isDemo })
 
 export const groupHasMember = (group: Group, userId: string) =>
   group.members.some(member => member.userId === userId)

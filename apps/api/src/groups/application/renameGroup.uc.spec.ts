@@ -13,7 +13,8 @@ const friendGroup = groupReconstitute(
   'g1',
   groupNameReconstitute('Potes de Bob'),
   [memberOf('u1', 'Léa'), memberOf('u2', 'Bob')],
-  'secret'
+  'secret',
+  false
 )
 
 const repository = (found: Group | null, renamed: string[] = []): GroupRepository => ({

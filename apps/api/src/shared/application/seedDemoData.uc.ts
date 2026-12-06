@@ -281,12 +281,14 @@ const writeGroup = async (
   }
   const group: Group = groupCreate(
     groupNameFrom(spec.name),
-    memberOf(accounts[creator].id, accounts[creator].name)
+    memberOf(accounts[creator].id, accounts[creator].name),
+    // The dataset belongs to the demo, so every Group it writes is a Demo Group
+    // by construction: the Reset's delete set needs no separate mark.
+    true
   )
   group.id = spec.id
   group.inviteSecret = spec.inviteSecret
   await deps.groups.save(group)
-  await deps.demo.markGroup(group.id)
 
   for (const other of others) {
     await joinGroup(deps.groups, deps.view)(

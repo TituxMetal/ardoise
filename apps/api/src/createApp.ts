@@ -91,7 +91,7 @@ export const createApp = (
     .use('/groups', requireSession(auth))
     .use('/invites/*', requireSession(auth))
     .use('/users/*', requireSession(auth))
-    .route('/groups', createGroupsRoutes(groups, view))
+    .route('/groups', createGroupsRoutes(groups, view, users.isDemoAccount))
     .route('/groups', createExpensesRoutes(expenses, view))
     .route('/groups', createServicesRoutes(services, view))
     .route('/groups', createPaybacksRoutes(paybacks, view))

@@ -52,22 +52,11 @@ describe('prismaDemoAdapter', () => {
     ])
   })
 
-  it('marks the Group it is given as a Demo Group', async () => {
-    const prisma = await createTestDb()
-    await seedRows(prisma)
-    const demo = prismaDemoAdapter(prisma)
-
-    await demo.markGroup('g-demo')
-
-    const group = await prisma.group.findUniqueOrThrow({ where: { id: 'g-demo' } })
-    expect(group.isDemo).toBe(true)
-  })
-
   it('reads every Demo Group with the Slate its Balances derive from', async () => {
     const prisma = await createTestDb()
     await seedRows(prisma)
     const demo = prismaDemoAdapter(prisma)
-    await demo.markGroup('g-demo')
+    await prisma.group.update({ where: { id: 'g-demo' }, data: { isDemo: true } })
     await prisma.member.create({
       data: { id: 'm-demo', userId: 'u-lea', groupId: 'g-demo', name: 'Léa' }
     })

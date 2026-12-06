@@ -10,7 +10,13 @@ import {
 import { joinGroup } from './joinGroup.uc'
 
 const potes = () =>
-  groupReconstitute('g1', groupNameReconstitute('Potes de Bob'), [memberOf('u1', 'Léa')], 'secret')
+  groupReconstitute(
+    'g1',
+    groupNameReconstitute('Potes de Bob'),
+    [memberOf('u1', 'Léa')],
+    'secret',
+    false
+  )
 
 const slate = (): GroupDto => ({
   id: 'g1',
