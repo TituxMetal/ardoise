@@ -132,6 +132,19 @@ describe('createAuth', () => {
     })
   })
 
+  it('trusts the WEB_ORIGIN the browser reaches the web app on', async () => {
+    await withEnv(
+      { BETTER_AUTH_URL: 'https://ardoise.example.com', WEB_ORIGIN: 'http://localhost:1338' },
+      async () => {
+        const auth = await createCheckableAuth()
+
+        const e2eOrigin = await signUp(auth, 'http://localhost:1338')
+
+        expect(e2eOrigin.status).toBe(200)
+      }
+    )
+  })
+
   it('trusts the BETTER_AUTH_URL origin', async () => {
     await withEnv({ BETTER_AUTH_URL: 'https://ardoise.example.com' }, async () => {
       const auth = await createCheckableAuth()
