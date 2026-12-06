@@ -84,10 +84,10 @@ describe('GET /demo/status', () => {
 
     expect(body.accounts).toEqual([
       { id: ids.bob, name: 'Bob', balance: -33 },
-      { id: ids.camille, name: 'Camille', balance: -733 },
+      { id: ids.camille, name: 'Camille', balance: -333 },
       { id: ids.lea, name: 'Léa', balance: 766 },
       { id: ids.mina, name: 'Mina', balance: 0 },
-      { id: ids.nino, name: 'Nino', balance: 0 }
+      { id: ids.nino, name: 'Nino', balance: -400 }
     ])
     // The ids are the dataset's own, never minted per run: a shared link survives a Reset.
     expect(body.groups).toEqual([
@@ -145,10 +145,10 @@ describe('GET /demo/status', () => {
 
     expect(body.accounts).toEqual([
       { id: ids.bob, name: 'Bob', balance: -33 },
-      { id: ids.camille, name: 'Camille', balance: -733 },
+      { id: ids.camille, name: 'Camille', balance: -333 },
       { id: ids.lea, name: 'Léa', balance: 766 },
       { id: ids.mina, name: 'Mina', balance: 0 },
-      { id: ids.nino, name: 'Nino', balance: 0 }
+      { id: ids.nino, name: 'Nino', balance: -400 }
     ])
     expect(body.groups.map(group => group.id)).not.toContain('g-real')
   })

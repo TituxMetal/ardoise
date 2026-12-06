@@ -21,10 +21,10 @@ describe('demoClient', () => {
 
     expect(status?.accounts.map(account => [account.name, account.balance])).toEqual([
       ['Bob', -33],
-      ['Camille', -733],
+      ['Camille', -333],
       ['Léa', 766],
       ['Mina', 0],
-      ['Nino', 0]
+      ['Nino', -400]
     ])
     expect(status?.groups.map(group => group.id)).toEqual([
       'demo-1-coloc',
