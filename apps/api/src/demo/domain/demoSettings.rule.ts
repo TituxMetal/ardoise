@@ -30,7 +30,7 @@ export const defaultDemoSettings: DemoSettings = {
   now: () => new Date()
 }
 
-/** Whole seconds, the unit `docs/deployment.md` speaks; anything else keeps the default. */
+/** The intervals are configured in whole seconds, as `docs/deployment.md` will state. */
 const secondsToMs = (value: string | undefined, fallback: number) => {
   if (value === undefined || !/^\d+$/.test(value)) {
     return fallback
