@@ -8,6 +8,11 @@ export const HOME_HEADING = 'Une ardoise partagée pour les comptes d’un Group
 export const uniqueEmail = (name: string) =>
   `${name}-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.com`
 
+/**
+ * The front door of a normal instance: its landing page advertises registration and
+ * its link opens the sign-up tab. A demo instance closes that path on the server and
+ * hides it here, so no demo journey may call this helper.
+ */
 export const reachRegistration = async (page: Page) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: HOME_HEADING })).toBeVisible()

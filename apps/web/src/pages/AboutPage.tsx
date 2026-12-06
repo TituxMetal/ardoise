@@ -1,7 +1,9 @@
 import { Link } from '~/lib/router'
+import { demoClient, useDemoStatus, type DemoClient } from '~features/demo'
 
 type Props = {
   session?: { name: string } | null
+  client?: DemoClient
 }
 
 type LexiconEntry = {
@@ -62,64 +64,74 @@ const ENTRIES: LexiconEntry[] = [
   }
 ]
 
-export const AboutPage = ({ session = null }: Props) => (
-  <section className="space-y-6">
-    <h2 className="text-3xl font-semibold">À propos d’Ardoise</h2>
-    <div className="space-y-3 text-dim">
-      <p>
-        Ardoise tient, pour chaque Groupe, une ardoise partagée : les membres y enregistrent leurs
-        Dépenses, Services et Règlements, et Ardoise calcule le reste.
-      </p>
-      <p>
-        Aucun Solde n’est saisi à la main : les Soldes découlent de ce que les membres enregistrent.
-      </p>
-    </div>
-    <div className="space-y-4">
-      {ENTRIES.map(entry => (
-        <article
-          id={entry.anchor}
-          key={entry.anchor}
-          className="space-y-1 rounded-lg border border-border bg-surface p-4"
-        >
-          <h3 className="font-medium">{entry.term}</h3>
-          <p className="text-dim">{entry.definition}</p>
-          <p className="text-dim">Exemple : {entry.example}</p>
-        </article>
-      ))}
-    </div>
-    <div className="space-y-3">
-      <h3 className="text-lg font-medium">Ce qu’Ardoise ne fait pas</h3>
-      <ul className="list-disc space-y-1 pl-5 text-dim">
-        <li>
-          Les Groupes sont des pièces fermées : seuls leurs membres voient l’ardoise du Groupe et y
-          écrivent.
-        </li>
-        <li>
-          Les Soldes ne passent jamais d’un Groupe à un autre : chaque ardoise reste dans son
-          Groupe.
-        </li>
-        <li>
-          Rejoindre un Groupe existant demande une Invitation : seul un membre du Groupe peut en
-          créer une, et elle reste secrète.
-        </li>
-        <li>
-          Ardoise enregistre et calcule, rien de plus : elle ne détient pas d’argent et n’en déplace
-          pas. Les Règlements se font entre membres.
-        </li>
-      </ul>
-    </div>
-    {session === null ? (
-      <div className="space-y-3">
-        <p className="text-dim">
-          Créer un compte et un premier Groupe est gratuit : aucune invitation n’est nécessaire.
+export const AboutPage = ({ session = null, client = demoClient }: Props) => {
+  // The offer at the bottom is the registration path: a demo instance closes it on
+  // the server, so the same `/demo/status` 404 decides what this page advertises.
+  const { status } = useDemoStatus(client)
+  const demo = status !== null
+
+  return (
+    <section className="space-y-6">
+      <h2 className="text-3xl font-semibold">À propos d’Ardoise</h2>
+      <div className="space-y-3 text-dim">
+        <p>
+          Ardoise tient, pour chaque Groupe, une ardoise partagée : les membres y enregistrent leurs
+          Dépenses, Services et Règlements, et Ardoise calcule le reste.
         </p>
-        <Link
-          to="/session"
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent hover:bg-accent/90"
-        >
-          Créer un compte
-        </Link>
+        <p>
+          Aucun Solde n’est saisi à la main : les Soldes découlent de ce que les membres
+          enregistrent.
+        </p>
       </div>
-    ) : null}
-  </section>
-)
+      <div className="space-y-4">
+        {ENTRIES.map(entry => (
+          <article
+            id={entry.anchor}
+            key={entry.anchor}
+            className="space-y-1 rounded-lg border border-border bg-surface p-4"
+          >
+            <h3 className="font-medium">{entry.term}</h3>
+            <p className="text-dim">{entry.definition}</p>
+            <p className="text-dim">Exemple : {entry.example}</p>
+          </article>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-lg font-medium">Ce qu’Ardoise ne fait pas</h3>
+        <ul className="list-disc space-y-1 pl-5 text-dim">
+          <li>
+            Les Groupes sont des pièces fermées : seuls leurs membres voient l’ardoise du Groupe et
+            y écrivent.
+          </li>
+          <li>
+            Les Soldes ne passent jamais d’un Groupe à un autre : chaque ardoise reste dans son
+            Groupe.
+          </li>
+          <li>
+            Rejoindre un Groupe existant demande une Invitation : seul un membre du Groupe peut en
+            créer une, et elle reste secrète.
+          </li>
+          <li>
+            Ardoise enregistre et calcule, rien de plus : elle ne détient pas d’argent et n’en
+            déplace pas. Les Règlements se font entre membres.
+          </li>
+        </ul>
+      </div>
+      {session === null ? (
+        <div className="space-y-3">
+          <p className="text-dim">
+            {demo
+              ? 'Instance de démonstration : l’inscription est fermée, la page de connexion entre en un clic.'
+              : 'Créer un compte et un premier Groupe est gratuit : aucune invitation n’est nécessaire.'}
+          </p>
+          <Link
+            to="/session"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent hover:bg-accent/90"
+          >
+            {demo ? 'Entrer dans la démo' : 'Créer un compte'}
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  )
+}
