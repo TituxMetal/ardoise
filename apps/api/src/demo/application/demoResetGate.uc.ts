@@ -25,16 +25,20 @@ export type DemoResetGate = {
  * and the check runs on every request, in memory, behind a mutex so two concurrent
  * requests cannot reset twice over SQLite.
  *
- * Two instants live here, never on disk. `windowStart` is when the demo's freshness
+ * Three instants live here, never on disk. `windowStart` is when the demo's freshness
  * began — the last Reset, or the first request this process served, so a restart
  * seeds an empty table and leaves a populated demo alone. `lastResetAt` is what the
- * panel is told, and stays `null` until a Reset really ran. The button's interval is
- * read against the last Reset only: a restart is not a licence to hammer, and a
- * process that has not reset anything is not holding the demo hostage either.
+ * panel is told, and stays `null` until a Reset really ran. `lastPressAt` is the
+ * button's own clock, and the interval is read against it alone: the interval guards
+ * presses, not Resets, so a press that arrives behind the lazy Reset — the request
+ * that noticed the stale demo reset it before the route answered — is not refused by
+ * the interval that Reset just began. A process that has not reset anything is not
+ * holding the demo hostage either.
  */
 export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoResetGate => {
   let windowStart: Date | null = null
   let lastResetAt: Date | null = null
+  let lastPressAt: Date | null = null
   let queue: Promise<unknown> = Promise.resolve()
 
   // One Reset at a time: the second caller waits, then re-reads the instant it was
@@ -68,18 +72,19 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
       serialize(async () => {
         const now = settings.now()
         if (
-          lastResetAt !== null &&
-          !demoResetIsAllowed(lastResetAt, now, settings.resetMinIntervalMs)
+          lastPressAt !== null &&
+          !demoResetIsAllowed(lastPressAt, now, settings.resetMinIntervalMs)
         ) {
           return {
             pressed: false,
-            lastResetAt,
-            retryAt: demoResetRetryAt(lastResetAt, settings.resetMinIntervalMs)
+            lastResetAt: lastResetAt ?? lastPressAt,
+            retryAt: demoResetRetryAt(lastPressAt, settings.resetMinIntervalMs)
           }
         }
         await reset(now)
         windowStart = now
         lastResetAt = now
+        lastPressAt = now
         return { pressed: true, lastResetAt: now }
       }),
     lastResetAt: () => lastResetAt

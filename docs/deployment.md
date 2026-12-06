@@ -143,7 +143,9 @@ before pressing it, not after.
   starts the age over. One Reset at a time, always.
 - **When it refuses.** A press inside `DEMO_RESET_MIN_INTERVAL` answers `409` with
   `lastResetAt` and `retryAt`, so the panel can say when to try again instead of
-  leaving a dead button. It is not a `429`: nothing was rate limited, the demo's state
+  leaving a dead button. The interval counts from the previous press, so a press that
+  arrives at the moment the demo goes stale is answered, not refused: the request that
+  noticed reset it first. It is not a `429`: nothing was rate limited, the demo's state
   refused the request.
 
 The seed runs only while the `user` table is empty, and it is the same code path

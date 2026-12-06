@@ -111,6 +111,20 @@ describe('POST /demo/reset', () => {
     })
   })
 
+  it('answers a press that arrives after the TTL, instead of the interval it just reset', async () => {
+    const { app, advance } = await createDemoInstance()
+    await app.request('/demo/status')
+    advance(24 * HOUR)
+
+    // The middleware resets this stale demo before the route runs; the button must
+    // then answer the press rather than refuse it for the interval that Reset began.
+    const response = await reset(app)
+    const body = (await response.json()) as ResetBody
+
+    expect(response.status).toBe(200)
+    expect(body.lastResetAt).toBe(new Date(NOW.getTime() + 24 * HOUR).toISOString())
+  })
+
   it("leaves a real User's own Group, name and session untouched", async () => {
     const { app, prisma, demoAccountId } = await createDemoInstance()
     const leaId = await demoAccountId('lea@ardoise.test')
