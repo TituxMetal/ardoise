@@ -65,3 +65,15 @@ _Avoid_: règlement, settlement, repayment, payment, transfert, remboursement, p
 **Slate**:
 The whole of a Group's Expenses, Services, Paybacks and the Balances they derive, read together. A Member sees a Slate; nobody types one in. It is what a screen shows and a write refreshes.
 _Avoid_: board, dashboard, tableau, ardoise (the product name)
+
+**Demo account**:
+A User created for the demo, and the only kind of identity a visitor may switch to. An account a visitor created is never one.
+_Avoid_: demo user, test user, fake account, compte de démo
+
+**Demo Group**:
+A Group a Demo account created. Its whole Slate belongs to the demo and a Reset erases it, whatever wrote into it.
+_Avoid_: groupe de démo, sample group, groupe de test
+
+**Reset**:
+Restoring the demo dataset and erasing every Demo Group. Real Groups and real Users survive it.
+_Avoid_: réinitialisation, wipe, re-seed, seed (when you mean the act of restoring)
