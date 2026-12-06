@@ -24,7 +24,7 @@ export type DemoSeedDeps = {
 export type DemoSeedOutcome = { seeded: false } | { seeded: true; slate: GroupDto }
 
 /**
- * The fixed demo dataset behind SEED_DEMO_DATA. Amounts are cents — the API's
+ * The fixed demo dataset behind `DEMO_MODE`. Amounts are cents — the API's
  * unit — and the web formats them as euros; `docs/deployment.md` documents the
  * same values, so the runbook prints the exact Invite link and the reference
  * Balances the Payback leaves behind.

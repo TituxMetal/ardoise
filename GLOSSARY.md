@@ -77,3 +77,7 @@ _Avoid_: groupe de démo, sample group, groupe de test
 **Reset**:
 Restoring the demo dataset and erasing every Demo Group. Real Groups and real Users survive it.
 _Avoid_: réinitialisation, wipe, re-seed, seed (when you mean the act of restoring)
+
+**Demo instance**:
+An instance running with `DEMO_MODE` on. It is a property of the container, not of the contents: it seeds the demo dataset while the database is empty, publishes the demo account, and closes registration and the password change. Turned off, the app is the one it has always been.
+_Avoid_: demo build, demo deployment, sandbox, staging

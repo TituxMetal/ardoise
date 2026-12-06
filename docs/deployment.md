@@ -31,14 +31,14 @@ under a `sha-<hash>` tag, and the commit that is newest on `main` also tags them
 1. In Arcane, create a stack and paste the contents of `docker/compose.yaml`.
 2. Add the stack environment variables below, with your own values.
 
-| Variable             | Service | Value                         | Meaning                                                                                                                                                            |
-| -------------------- | ------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`       | api     | `file:/data/ardoise.db`       | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                     |
-| `BETTER_AUTH_URL`    | api     | `https://ardoise.example.com` | The public origin of the site: the scheme and hostname a browser uses.                                                                                             |
-| `BETTER_AUTH_SECRET` | api     | output of the command below   | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                            |
-| `RUN_MIGRATIONS`     | api     | `true` (the default)          | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                      |
-| `SEED_DEMO_DATA`     | api     | `true`, or unset              | Seeds the fixed demo dataset on boot, after the migrations and before the API serves. Off unless set to exactly `true`; remove it once the deployment is verified. |
-| `API_URL`            | web     | `http://ardoise-api:3000`     | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                          |
+| Variable             | Service | Value                         | Meaning                                                                                                                                                                                                        |
+| -------------------- | ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | api     | `file:/data/ardoise.db`       | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                                                                 |
+| `BETTER_AUTH_URL`    | api     | `https://ardoise.example.com` | The public origin of the site: the scheme and hostname a browser uses.                                                                                                                                         |
+| `BETTER_AUTH_SECRET` | api     | output of the command below   | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                                                                        |
+| `RUN_MIGRATIONS`     | api     | `true` (the default)          | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                                                                  |
+| `DEMO_MODE`          | api     | `true` for a demo, else unset | Turns the instance into a demo: it seeds the demo dataset on boot while the database is empty, refuses registration and the password change, and publishes the demo account. Off unless set to exactly `true`. |
+| `API_URL`            | web     | `http://ardoise-api:3000`     | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                                                                      |
 
 Generate the secret on the server or your machine, and paste the output:
 
@@ -74,6 +74,10 @@ the certificate is issued.
 
 ## Verify the deployment
 
+This checklist is for a normal instance: it registers its own Users, so it needs
+`DEMO_MODE` left off. A demo instance answers `404` to `POST /auth/sign-up/email`;
+see [The demo instance](#the-demo-instance).
+
 Run these against `https://<hostname>` after the stack is up:
 
 - [ ] Register the first User.
@@ -87,23 +91,30 @@ Run these against `https://<hostname>` after the stack is up:
 - [ ] Open a deep link such as `/groups/<id>` in a fresh tab: the page loads
       instead of a 404.
 
-## Verify with the demo dataset
+## The demo instance
 
-A first deployment can be exercised end to end without hand-building data. With
-the stack variable `SEED_DEMO_DATA` set to the literal `true` (service `api`), the
-container seeds a fixed demo dataset on boot — after `prisma migrate deploy` and
-before the API serves. Unset, or any value other than `true`, seeds nothing.
+A demo instance is one stack variable: `DEMO_MODE` set to the literal `true` on
+the `api` service. It turns on two things at once, so there is no second switch
+to remember.
 
-The comparison is exact: `True`, `1`, or a value with a trailing space seeds
-nothing. Leave `RUN_MIGRATIONS` at its default `true` on a fresh volume — the seed
-needs the schema the migrations apply.
+- **The demo dataset.** On boot, after `prisma migrate deploy` and before the API
+  serves, the container seeds the fixed dataset below while the `user` table is
+  empty. A second boot changes nothing, and a stack that already holds real Users
+  never gets a known-password account.
+- **A closed credential surface.** `POST /auth/sign-up/email` and
+  `POST /auth/change-password` answer `404`. Registration would fill the database
+  with strangers, and the demo password is published, so anyone could move it and
+  shut the demo's own door. `POST /auth/sign-in/email` keeps working: the demo
+  account below is the only way in.
 
-The seed runs only while the `user` table is empty. A second boot changes nothing,
-and a stack that already holds real Users never gets a known-password account,
-whatever the toggle says. Removing the variable stops the seed from running; it
-removes nothing that is already on the volume, so tear the dataset down with
-[Remove the demo dataset](#remove-the-demo-dataset) once the deployment is
-verified.
+The comparison is exact: `True`, `1`, or a value with a trailing space turns demo
+mode off. Leave `RUN_MIGRATIONS` at its default `true` on a fresh volume — the
+seed needs the schema the migrations apply.
+
+The seed runs only while the `user` table is empty, and it is the same code path
+as `bun run seed:demo`. A seed that fails takes the API process down instead of
+serving a half-built demo, so the restart policy retries it; see
+[Remove the demo dataset](#remove-the-demo-dataset) when it keeps failing.
 
 | Item     | Demo value                                                                                        |
 | -------- | ------------------------------------------------------------------------------------------------- |
@@ -127,27 +138,35 @@ The flow the dataset exists to verify:
 3. Copy the Group's Invite link, then sign out.
 4. Paste the link — `/invites/ardoise-demo-invite` — into the address bar: the
    Invite page opens while signed out.
-5. Register a new account from that page, then press **Rejoindre le Groupe**:
-   registration alone does not join, the button is the join, so the account is a
-   Member of `Démo Ardoise` only once it is pressed.
+5. Registration is refused on a demo instance, so playing the Invite by hand needs
+   the flag turned off first: register a second account from that page, then press
+   **Rejoindre le Groupe**. Registration alone does not join — the button is the
+   join — so the account becomes a Member of `Démo Ardoise` only once it is
+   pressed.
 
 The same seed runs by hand against a local database: from `apps/api`, run
-`bun run seed:demo`. It targets the database the local API serves — `DATABASE_URL`
-from the environment (bun loads `apps/api/.env` when you have one) or the
-repo-relative `prisma/dev.db` otherwise — and prints whether it seeded the dataset
-or skipped it.
+`DEMO_MODE=true bun run seed:demo`. It targets the database the local API serves —
+`DATABASE_URL` from the environment (bun loads `apps/api/.env` when you have one)
+or the repo-relative `prisma/dev.db` otherwise — and prints whether it seeded the
+dataset or skipped it. Booting the local API with `DEMO_MODE=true` seeds the same
+dataset, so the command is only for a database no API has served yet.
+
+Turning `DEMO_MODE` off hands the app back exactly as it is on an instance that
+never had it: registration and the password change answer again, and the seeded
+dataset stays where it is.
 
 ## Remove the demo dataset
 
-This dataset is a verification aid, not a feature. Removing `SEED_DEMO_DATA` from
-the stack stops the seed from running again and removes nothing already written:
-the two accounts keep the password published above, and the Group keeps its
-known Invite secret, so anyone who has read this runbook can sign in and join.
-Tear the data down once the deployment is verified.
+A demo dataset is easy to remove and, on a demo instance, meant to stay: the seed
+writes the only account that can sign in. Turning `DEMO_MODE` off stops the boot
+seed from running again and hands back the full auth surface, but it removes
+nothing already written: the two accounts keep the password published above, and
+the Group keeps its known Invite secret, so anyone who has read this runbook can
+sign in and join. Tear the data down once the deployment stops being a demo.
 
 - **A stack that holds no real data yet** — the usual case, where the dataset was
   the first thing on the volume: stop the stack, delete its volume (Docker
-  registers it as `<stack-name>_data`), remove the `SEED_DEMO_DATA` variable, and
+  registers it as `<stack-name>_data`), remove the `DEMO_MODE` variable, and
   redeploy. The API migrates the fresh volume on boot and serves an empty Ardoise.
 - **A stack that already holds real data**: stop the stack and delete the two
   Users and the Group with any SQLite client against the volume:
