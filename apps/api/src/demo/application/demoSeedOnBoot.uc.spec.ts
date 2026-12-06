@@ -54,8 +54,15 @@ describe('demoSeedOnBoot', () => {
     const outcome = await demoSeedOnBoot(deps)
 
     expect(outcome.seeded).toBe(true)
-    expect(await prisma.user.count()).toBe(2)
-    expect((await prisma.group.findFirst())?.inviteSecret).toBe('ardoise-demo-invite')
+    expect(await prisma.user.count()).toBe(5)
+    expect(
+      (await prisma.group.findMany({ orderBy: { id: 'asc' }, select: { id: true } })).map(
+        group => group.id
+      )
+    ).toEqual(['demo-1-coloc', 'demo-2-week-end', 'demo-3-anniversaire', 'demo-4-bureau'])
+    expect(
+      (await prisma.group.findFirstOrThrow({ where: { id: 'demo-4-bureau' } })).inviteSecret
+    ).toBe('ardoise-demo-invite')
   })
 
   it('leaves a populated instance alone, demo mode or not', async () => {
@@ -77,6 +84,6 @@ describe('demoSeedOnBoot', () => {
     const second = await demoSeedOnBoot(deps)
 
     expect(second).toEqual({ seeded: false, reason: 'not-empty' })
-    expect(await prisma.user.count()).toBe(2)
+    expect(await prisma.user.count()).toBe(5)
   })
 })

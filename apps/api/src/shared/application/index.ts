@@ -7,6 +7,7 @@ export {
   type SignUpInput
 } from './auth.port'
 export {
+  DEMO_INVITE_SECRET,
   DEMO_PASSWORD,
   createDemoAccount,
   createDemoAccounts,
@@ -15,6 +16,7 @@ export {
   writeDemoDataset,
   type DemoAccounts,
   type DemoDatasetDeps,
+  type DemoGroupSpec,
   type DemoMember,
   type DemoMoment,
   type DemoSeedDeps,

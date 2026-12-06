@@ -80,10 +80,18 @@ describe('POST /demo/reset', () => {
 
     expect(response.status).toBe(200)
     expect(body.accounts.map(account => [account.name, account.balance])).toEqual([
-      ['Bob', -1000],
-      ['Léa', 1000]
+      ['Bob', -33],
+      ['Camille', -733],
+      ['Léa', 766],
+      ['Mina', 0],
+      ['Nino', 0]
     ])
-    expect(body.groups).toHaveLength(1)
+    expect(body.groups).toEqual([
+      { id: 'demo-1-coloc', name: 'Coloc' },
+      { id: 'demo-2-week-end', name: 'Week-end' },
+      { id: 'demo-3-anniversaire', name: 'Anniversaire' },
+      { id: 'demo-4-bureau', name: 'Bureau' }
+    ])
     expect(body.lastResetAt).toBe(NOW.toISOString())
   })
 
@@ -160,7 +168,7 @@ describe('POST /demo/reset', () => {
     const response = await app.request('/demo/status')
     const body = (await response.json()) as ResetBody
 
-    expect(body.groups).toHaveLength(1)
+    expect(body.groups).toHaveLength(4)
     expect(body.lastResetAt).toBe(new Date(NOW.getTime() + 24 * HOUR).toISOString())
   })
 })

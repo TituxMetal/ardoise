@@ -5,8 +5,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
+import { joinGroup, type GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { seedDemoData, type DemoDatasetDeps } from './seedDemoData.uc'
+import { seedDemoData } from './seedDemoData.uc'
 
 // Every migration, in order: the seed drives the adapters the running database
 // serves, so the schema has to match it whole rather than a subset.
@@ -17,6 +18,8 @@ const migrationsSql = readdirSync(migrationsDir)
   .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
   .join('\n')
 
+const NOW = new Date('2027-03-01T10:00:00.000Z')
+
 const createTestSeed = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-seed-'))
   const url = `file:${join(dir, 'test.db')}`
@@ -25,65 +28,171 @@ const createTestSeed = async () => {
   sqlite.close()
 
   const prisma = createPrismaClient(url)
-  const deps: DemoDatasetDeps = {
+  const deps = {
     ...createApiDeps(prisma),
     signUp: createAuth(prisma).signUp,
-    now: new Date('2026-12-06T10:00:00.000Z')
+    now: NOW
   }
   return { prisma, deps }
 }
 
+type TestSeed = Awaited<ReturnType<typeof createTestSeed>>
+type Prisma = TestSeed['prisma']
+
+const groupNamed = (groups: GroupDto[], name: string): GroupDto => {
+  const found = groups.find(group => group.name === name)
+  if (!found) {
+    throw new Error(`no seeded Group named ${name}`)
+  }
+  return found
+}
+
+const nameOf = (group: GroupDto, userId: string) =>
+  group.members.find(member => member.userId === userId)?.name ?? ''
+
+const balancesNamed = (group: GroupDto) =>
+  Object.fromEntries(group.balances.map(balance => [balance.name, balance.amount]))
+
+const idOf = async (prisma: Prisma, email: string) =>
+  (await prisma.user.findFirstOrThrow({ where: { email } })).id
+
 describe('seedDemoData', () => {
-  it('seeds the fixed demo accounts and slate into an empty database', async () => {
+  it('seeds five Demo accounts and the four Groups that show the rules, in order', async () => {
     const { prisma, deps } = await createTestSeed()
 
     const outcome = await seedDemoData(deps)
 
     expect(outcome.seeded).toBe(true)
     if (!outcome.seeded) {
-      throw new Error('expected the seed to run')
+      return
     }
-    const { slate } = outcome
-    const leaId = slate.members.find(member => member.name === 'Léa')?.userId
-    const bobId = slate.members.find(member => member.name === 'Bob')?.userId
-    expect(slate.name).toBe('Démo Ardoise')
-    expect(slate.invite.secret).toBe('ardoise-demo-invite')
-    expect(slate.members).toHaveLength(2)
-    expect(slate.expenses.map(expense => [expense.label, expense.amount])).toEqual([
-      ['Courses', 3000],
-      ['Essence', 2000]
+    expect(outcome.groups.map(group => [group.id, group.name, group.members.length])).toEqual([
+      ['demo-1-coloc', 'Coloc', 3],
+      ['demo-2-week-end', 'Week-end', 2],
+      ['demo-3-anniversaire', 'Anniversaire', 3],
+      ['demo-4-bureau', 'Bureau', 2]
     ])
-    expect(
-      slate.services.map(service => [service.label, service.amount, service.providerId])
-    ).toEqual([['Bricolage', 2000, leaId]])
-    expect(
-      slate.paybacks.map(payback => [payback.debtorId, payback.creditorId, payback.amount])
-    ).toEqual([[bobId, leaId, 500]])
-    expect(
-      Object.fromEntries(slate.balances.map(balance => [balance.name, balance.amount]))
-    ).toEqual({
-      Léa: 1000,
-      Bob: -1000
-    })
+    expect(outcome.groups.map(group => group.invite.secret)).toEqual([
+      'ardoise-demo-coloc',
+      'ardoise-demo-week-end',
+      'ardoise-demo-anniversaire',
+      'ardoise-demo-invite'
+    ])
     const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
-    expect(users.map(user => [user.email, user.name])).toEqual([
-      ['bob@ardoise.test', 'Bob'],
-      ['lea@ardoise.test', 'Léa']
+    expect(users.map(user => [user.email, user.name, user.isDemo])).toEqual([
+      ['bob@ardoise.test', 'Bob', true],
+      ['camille@ardoise.test', 'Camille', true],
+      ['lea@ardoise.test', 'Léa', true],
+      ['mina@ardoise.test', 'Mina', true],
+      ['nino@ardoise.test', 'Nino', true]
     ])
   })
 
-  it('marks the accounts it creates and the Group it creates as demo', async () => {
-    const { prisma, deps } = await createTestSeed()
+  it('splits 10,00 € into 3,34 / 3,33 / 3,33, and leaves the leftover cent visible', async () => {
+    const { deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
 
-    await seedDemoData(deps)
+    const coloc = groupNamed(outcome.groups, 'Coloc')
+    const courses = coloc.expenses[0]
 
-    const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
-    expect(users.map(user => [user.email, user.isDemo])).toEqual([
-      ['bob@ardoise.test', true],
-      ['lea@ardoise.test', true]
+    expect(coloc.members.map(member => member.name).sort()).toEqual(['Bob', 'Camille', 'Léa'])
+    expect([courses?.label, courses?.amount]).toEqual(['Courses', 1000])
+    expect(
+      Object.fromEntries(
+        (courses?.parts ?? []).map(part => [nameOf(coloc, part.userId), part.amount])
+      )
+    ).toEqual({ Bob: 333, Camille: 333, Léa: 334 })
+    expect(balancesNamed(coloc)).toEqual({ Bob: -333, Camille: -333, Léa: 666 })
+  })
+
+  it('caps the Payback that lands exactly at zero, and settles the Group', async () => {
+    const { deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
+
+    const weekend = groupNamed(outcome.groups, 'Week-end')
+
+    expect(weekend.paybacks.map(payback => payback.amount)).toEqual([3000])
+    expect(balancesNamed(weekend)).toEqual({ Bob: 0, Léa: 0 })
+  })
+
+  it('sets a Service beside an Expense of the same amount, and derives both', async () => {
+    const { deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
+
+    const anniversary = groupNamed(outcome.groups, 'Anniversaire')
+    const salle = anniversary.expenses.find(expense => expense.label === 'Salle')
+    const cake = anniversary.services.find(service => service.label === 'Gâteau')
+
+    expect([salle?.amount, cake?.amount]).toEqual([3000, 3000])
+    expect(salle?.participantIds.sort()).toEqual(cake?.participantIds.sort())
+    expect(
+      anniversary.paybacks.map(payback => [nameOf(anniversary, payback.debtorId), payback.amount])
+    ).toEqual([
+      ['Camille', 500],
+      ['Camille', 300]
     ])
-    const groups = await prisma.group.findMany()
-    expect(groups.map(group => [group.name, group.isDemo])).toEqual([['Démo Ardoise', true]])
+    expect(balancesNamed(anniversary)).toEqual({ Bob: 300, Camille: -400, Léa: 100 })
+  })
+
+  it('leaves one free seat a Demo account that is not yet a Member can take', async () => {
+    const { prisma, deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
+    const bureau = groupNamed(outcome.groups, 'Bureau')
+    const minaId = await idOf(prisma, 'mina@ardoise.test')
+
+    expect(bureau.members.map(member => member.name)).toEqual(['Camille', 'Nino'])
+    expect(bureau.members.map(member => member.userId)).not.toContain(minaId)
+    expect(bureau.invite.secret).toBe('ardoise-demo-invite')
+
+    const joined = await joinGroup(deps.groups, deps.view)(minaId, 'Mina', 'ardoise-demo-invite')
+
+    expect(joined.members.map(member => member.name).sort()).toEqual(['Camille', 'Mina', 'Nino'])
+  })
+
+  it('dates every seeded row from the moment it is handed, never from a clock inside', async () => {
+    const { deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
+    const rows = outcome.groups.flatMap(group => [
+      ...group.expenses,
+      ...group.services,
+      ...group.paybacks
+    ])
+
+    expect(rows.map(row => row.day)).toEqual([
+      // Coloc: the leftover cents, a couple of days ago.
+      '2027-02-27',
+      // Week-end: an old trip, settled after it.
+      '2027-02-08',
+      '2027-02-08',
+      '2027-02-07',
+      '2027-02-09',
+      // Anniversaire: the pair and the two Paybacks that followed it.
+      '2027-01-27',
+      '2027-01-28',
+      '2027-01-27',
+      '2027-01-30',
+      '2027-01-31',
+      // Bureau: the Group still in progress.
+      '2027-02-20',
+      '2027-02-21',
+      '2027-02-20',
+      '2027-02-22'
+    ])
   })
 
   it('seeds nothing a second time and leaves the seeded data alone', async () => {
@@ -93,11 +202,25 @@ describe('seedDemoData', () => {
     const outcome = await seedDemoData(deps)
 
     expect(outcome).toEqual({ seeded: false })
-    expect(await prisma.user.count()).toBe(2)
-    expect(await prisma.group.count()).toBe(1)
-    expect(await prisma.expense.count()).toBe(2)
-    expect(await prisma.service.count()).toBe(1)
-    expect(await prisma.payback.count()).toBe(1)
+    expect(await prisma.user.count()).toBe(5)
+    expect(await prisma.group.count()).toBe(4)
+    expect(await prisma.expense.count()).toBe(7)
+    expect(await prisma.service.count()).toBe(3)
+    expect(await prisma.payback.count()).toBe(4)
+  })
+
+  it('marks every Group it writes as demo', async () => {
+    const { prisma, deps } = await createTestSeed()
+
+    await seedDemoData(deps)
+
+    const groups = await prisma.group.findMany({ orderBy: { id: 'asc' } })
+    expect(groups.map(group => [group.name, group.isDemo])).toEqual([
+      ['Coloc', true],
+      ['Week-end', true],
+      ['Anniversaire', true],
+      ['Bureau', true]
+    ])
   })
 
   it('seeds nothing beside a real User', async () => {

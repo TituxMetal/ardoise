@@ -24,12 +24,23 @@ describe('DemoPanel', () => {
 
     const accounts = within(panel).getAllByRole('listitem')
     expect(within(accounts[0]).getByText('Bob')).toBeTruthy()
-    expect(within(accounts[0]).getByText('−10,00 €')).toBeTruthy()
-    expect(within(accounts[1]).getByText('Léa')).toBeTruthy()
-    expect(within(accounts[1]).getByText('+10,00 €')).toBeTruthy()
+    expect(within(accounts[0]).getByText('−0,33 €')).toBeTruthy()
+    expect(within(accounts[2]).getByText('Léa')).toBeTruthy()
+    expect(within(accounts[2]).getByText('+7,66 €')).toBeTruthy()
 
-    const group = within(panel).getByRole('link', { name: 'Démo Ardoise' })
-    expect(group.getAttribute('href')).toMatch(/^\/groups\/.+/)
+    const groups = within(panel).getAllByRole('link')
+    expect(groups.map(group => group.textContent)).toEqual([
+      'Coloc',
+      'Week-end',
+      'Anniversaire',
+      'Bureau'
+    ])
+    expect(groups.map(group => group.getAttribute('href'))).toEqual([
+      '/groups/demo-1-coloc',
+      '/groups/demo-2-week-end',
+      '/groups/demo-3-anniversaire',
+      '/groups/demo-4-bureau'
+    ])
   })
 
   it('shrinks to its header and opens again when asked', async () => {
@@ -40,7 +51,7 @@ describe('DemoPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Réduire la démo' }))
 
     expect(screen.queryByText('Vous êtes Léa')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Démo Ardoise' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Coloc' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Afficher la démo' }))
 

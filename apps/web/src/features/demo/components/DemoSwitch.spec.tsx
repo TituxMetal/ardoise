@@ -28,9 +28,9 @@ describe('DemoSwitch', () => {
     render(<DemoSwitch accounts={await accountsOf(api.demo)} client={api.demo} />)
 
     const bob = screen.getByRole('button', { name: 'Devenir Bob' })
-    expect(within(bob.closest('li') as HTMLElement).getByText('−10,00 €')).toBeTruthy()
+    expect(within(bob.closest('li') as HTMLElement).getByText('−0,33 €')).toBeTruthy()
     const lea = screen.getByRole('button', { name: 'Devenir Léa' })
-    expect(within(lea.closest('li') as HTMLElement).getByText('+10,00 €')).toBeTruthy()
+    expect(within(lea.closest('li') as HTMLElement).getByText('+7,66 €')).toBeTruthy()
   })
 
   it('switches to the account clicked, through the API', async () => {

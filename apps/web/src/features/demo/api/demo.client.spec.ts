@@ -19,8 +19,19 @@ describe('demoClient', () => {
 
     const status = await demoApi.demo.status()
 
-    expect(status?.accounts.map(account => account.name)).toEqual(['Bob', 'Léa'])
-    expect(status?.groups.map(group => group.name)).toEqual(['Démo Ardoise'])
+    expect(status?.accounts.map(account => [account.name, account.balance])).toEqual([
+      ['Bob', -33],
+      ['Camille', -733],
+      ['Léa', 766],
+      ['Mina', 0],
+      ['Nino', 0]
+    ])
+    expect(status?.groups.map(group => group.id)).toEqual([
+      'demo-1-coloc',
+      'demo-2-week-end',
+      'demo-3-anniversaire',
+      'demo-4-bureau'
+    ])
     expect(status?.lastResetAt).toBeNull()
 
     await demoApi.close()

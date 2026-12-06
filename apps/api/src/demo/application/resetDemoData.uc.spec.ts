@@ -49,51 +49,45 @@ const userByEmail = async (
   email: string
 ) => await prisma.user.findFirstOrThrow({ where: { email } })
 
-const balancesOfDemoGroup = async (
-  prisma: Awaited<ReturnType<typeof createTestReset>>['prisma']
-) => {
-  const group = await prisma.group.findFirstOrThrow({
-    where: { isDemo: true },
-    include: { members: true, expenses: true }
-  })
-  return { group, members: group.members.map(member => member.name).sort() }
-}
+const expenseDaysOf = async (
+  prisma: Awaited<ReturnType<typeof createTestReset>>['prisma'],
+  groupId: string
+) =>
+  (await prisma.expense.findMany({ where: { groupId }, orderBy: { label: 'asc' } })).map(
+    expense => [expense.label, expense.amount, expense.day]
+  )
 
 describe('resetDemoData', () => {
-  it('restores a renamed Demo account and the published password, and replays the dataset', async () => {
+  it('restores a renamed Demo account, the published password, and the dataset at the moment it is handed', async () => {
     const { prisma, auth, deps, seedDeps } = await createTestReset()
-    const seeded = await seedDemoData(seedDeps)
-    if (!seeded.seeded) {
-      throw new Error('expected the seed to run')
-    }
-    const leaId = seeded.slate.members.find(member => member.name === 'Léa')?.userId ?? ''
-    await deps.users.rename(leaId, 'Vandale')
+    await seedDemoData(seedDeps)
+    const lea = await userByEmail(prisma, 'lea@ardoise.test')
+    expect(await expenseDaysOf(prisma, 'demo-1-coloc')).toEqual([['Courses', 1000, '2026-12-04']])
+    await deps.users.rename(lea.id, 'Vandale')
     await prisma.account.updateMany({
-      where: { userId: leaId },
+      where: { userId: lea.id },
       data: { password: 'salt:deadbeef' }
     })
-    await expenseMutation(deps.expenses, deps.view).create(leaId, seeded.slate.id, {
+    await expenseMutation(deps.expenses, deps.view).create(lea.id, 'demo-1-coloc', {
       label: 'Junk',
-      day: '2026-01-02',
+      day: '2026-12-05',
       amount: 999,
-      payerId: leaId,
-      participantIds: [leaId]
+      payerId: lea.id,
+      participantIds: [lea.id]
     })
 
     await resetDemoData(deps)(LATER)
 
     expect((await userByEmail(prisma, 'lea@ardoise.test')).name).toBe('Léa')
-    const { group, members } = await balancesOfDemoGroup(prisma)
-    expect(members).toEqual(['Bob', 'Léa'])
-    expect(group.inviteSecret).toBe('ardoise-demo-invite')
-    expect(
-      (
-        await prisma.expense.findMany({ where: { groupId: group.id }, orderBy: { label: 'asc' } })
-      ).map(expense => [expense.label, expense.amount])
-    ).toEqual([
-      ['Courses', 3000],
-      ['Essence', 2000]
-    ])
+    // The Reset's own moment dates the dataset, not the moment the seed ran.
+    expect(await expenseDaysOf(prisma, 'demo-1-coloc')).toEqual([['Courses', 1000, '2026-12-05']])
+    const coloc = await prisma.group.findFirstOrThrow({
+      where: { id: 'demo-1-coloc' },
+      include: { members: true }
+    })
+    expect(coloc.members.map(member => member.name).sort()).toEqual(['Bob', 'Camille', 'Léa'])
+    const bureau = await prisma.group.findFirstOrThrow({ where: { id: 'demo-4-bureau' } })
+    expect(bureau.inviteSecret).toBe('ardoise-demo-invite')
     const signIn = await auth.handler(
       new Request('http://localhost/auth/sign-in/email', {
         method: 'POST',
@@ -102,6 +96,25 @@ describe('resetDemoData', () => {
       })
     )
     expect(signIn.status).toBe(200)
+  })
+
+  it('leaves the four Group ids a shared link points at exactly where they were', async () => {
+    const { prisma, deps, seedDeps } = await createTestReset()
+    await seedDemoData(seedDeps)
+
+    await resetDemoData(deps)(LATER)
+
+    const groups = await prisma.group.findMany({
+      where: { isDemo: true },
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true }
+    })
+    expect(groups).toEqual([
+      { id: 'demo-1-coloc', name: 'Coloc' },
+      { id: 'demo-2-week-end', name: 'Week-end' },
+      { id: 'demo-3-anniversaire', name: 'Anniversaire' },
+      { id: 'demo-4-bureau', name: 'Bureau' }
+    ])
   })
 
   it("leaves a real User's Group, name and session alone and closes the Demo accounts' sessions", async () => {
@@ -154,9 +167,14 @@ describe('resetDemoData', () => {
     const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
     expect(users.map(user => [user.email, user.name, user.isDemo])).toEqual([
       ['bob@ardoise.test', 'Bob', true],
-      ['lea@ardoise.test', 'Léa', true]
+      ['camille@ardoise.test', 'Camille', true],
+      ['lea@ardoise.test', 'Léa', true],
+      ['mina@ardoise.test', 'Mina', true],
+      ['nino@ardoise.test', 'Nino', true]
     ])
-    expect(await prisma.group.count({ where: { isDemo: true } })).toBe(1)
-    expect(await prisma.expense.count()).toBe(2)
+    expect(await prisma.group.count({ where: { isDemo: true } })).toBe(4)
+    expect(await prisma.expense.count()).toBe(7)
+    expect(await prisma.service.count()).toBe(3)
+    expect(await prisma.payback.count()).toBe(4)
   })
 })
