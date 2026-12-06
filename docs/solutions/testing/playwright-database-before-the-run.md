@@ -37,6 +37,15 @@ replay `prisma/migrations/*/migration.sql`) is what makes two runs in a row beha
 same. Replaying the SQL is the idiom `apps/web/src/lib/testApi.ts` already uses for the
 component layer.
 
+## Own the ports too
+
+A database of its own is only half of it: the suite must also be sure the API answering
+the proxy is the one it started. `reuseExistingServer: false` guards the web URL, but
+nothing guarded the API port — and `bun --watch` **keeps running** after `Bun.serve`
+fails to bind, so a foreign API on `:3001` let the whole suite pass while writing its
+users into that process's database. `startApi` in `apps/web/StartApi.plugin.ts` now
+probes the port before it spawns anything and fails the server if someone else owns it.
+
 ## Where it lives
 
 - `playwright.config.ts` — ports, database URL, `reuseExistingServer: false`.
