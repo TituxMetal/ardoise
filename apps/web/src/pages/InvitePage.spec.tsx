@@ -1,9 +1,16 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createTestApi, testUsers, type TestApi } from '~/lib/testApi'
 import { InvitePage } from '~/pages/InvitePage'
+
+// The sign-in card the page falls back to reads the demo status; this spec is not
+// about demo mode, so the status route answers 404 without touching the network.
+vi.mock('~features/demo', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  demoClient: { status: async () => null }
+}))
 
 afterEach(() => {
   cleanup()

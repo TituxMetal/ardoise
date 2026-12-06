@@ -12,6 +12,10 @@ vi.mock('../api', () => ({
   }
 }))
 
+vi.mock('~features/demo', () => ({
+  demoClient: { status: vi.fn(async () => null) }
+}))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -25,6 +29,18 @@ const signInForm = () =>
   screen.getByRole('heading', { name: 'Ouvrir une session' }).closest('form') as HTMLFormElement
 
 describe('SessionForms', () => {
+  it('offers sign-in only, with no registration path, on a demo instance', async () => {
+    const client = {
+      status: async () => ({ accounts: [], groups: [], lastResetAt: null })
+    }
+
+    render(<SessionForms client={client} />)
+
+    expect(await screen.findByRole('heading', { name: 'Ouvrir une session' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Inscription' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Créer un compte' })).toBeNull()
+  })
+
   it('shows the sign-up form by default and offers the sign-in tab', () => {
     render(<SessionForms />)
 
