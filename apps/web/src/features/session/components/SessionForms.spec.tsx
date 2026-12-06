@@ -34,7 +34,11 @@ describe('SessionForms', () => {
   it('offers sign-in only, with no registration path, on a demo instance', async () => {
     const client = {
       status: async () => ({ accounts: [], groups: [], lastResetAt: null }),
-      switch: async () => {}
+      switch: async () => {},
+      reset: async () => ({
+        refused: false as const,
+        status: { accounts: [], groups: [], lastResetAt: null }
+      })
     }
 
     render(<SessionForms client={client} />)
@@ -52,7 +56,11 @@ describe('SessionForms', () => {
         groups: [],
         lastResetAt: null
       }),
-      switch: switchTo
+      switch: switchTo,
+      reset: async () => ({
+        refused: false as const,
+        status: { accounts: [], groups: [], lastResetAt: null }
+      })
     }
     // The switch reloads the page it is on; spying keeps the test off the network.
     const assign = vi.spyOn(window.location, 'assign')

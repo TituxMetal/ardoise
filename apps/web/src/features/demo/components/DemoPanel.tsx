@@ -3,6 +3,7 @@ import { Button } from '~ui'
 import { Link } from '~/lib/router'
 import { demoClient } from '../api'
 import type { DemoClient, DemoStatus } from '../types'
+import { DemoReset } from './DemoReset'
 import { DemoSwitch } from './DemoSwitch'
 
 type Props = {
@@ -15,8 +16,8 @@ type Props = {
  * The demo panel: a small floating box in the authenticated shell naming who the
  * visitor is, what each Demo account's derived Balance is, and which demo Groups
  * they can open. It reads `/demo/status` and nothing else, so a normal instance —
- * where that route answers 404 — renders nothing at all. Read-only for now: the
- * switch and the Reset come in their own slices.
+ * where that route answers 404 — renders nothing at all. The switch and the Reset
+ * each live in their own component; the panel owns the status they share.
  */
 export const DemoPanel = ({ name, client = demoClient }: Props) => {
   const [status, setStatus] = useState<DemoStatus | null>(null)
@@ -70,6 +71,7 @@ export const DemoPanel = ({ name, client = demoClient }: Props) => {
               </li>
             ))}
           </ul>
+          <DemoReset lastResetAt={status.lastResetAt} onReset={setStatus} client={client} />
         </div>
       ) : null}
     </aside>

@@ -60,7 +60,8 @@ describe('DemoSwitch', () => {
   it('says the switch failed, in French, and stays put', async () => {
     const refusing: DemoClient = {
       status: api.demo.status,
-      switch: () => Promise.reject(new Error('Introuvable'))
+      switch: () => Promise.reject(new Error('Introuvable')),
+      reset: api.demo.reset
     }
     const assign = vi.spyOn(window.location, 'assign')
     const user = userEvent.setup()
