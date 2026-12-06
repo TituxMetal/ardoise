@@ -97,6 +97,28 @@ describe('POST /demo/sessions', () => {
     expect(session).toContain('SameSite=Lax')
   })
 
+  it('relays every cookie the sign-in set, not only the session token', async () => {
+    const { app, leaId } = await createSeededDemoInstance()
+
+    const response = await postSession(app, { userId: leaId })
+
+    // A bounded sign-in answers two cookies; a relay that collapsed them — or
+    // that set the header once — would store the session and lose the bound.
+    expect(response.headers.getSetCookie().map(cookie => cookie.split('=')[0])).toEqual([
+      'better-auth.session_token',
+      'better-auth.dont_remember'
+    ])
+  })
+
+  it('bounds the session row it creates to a day', async () => {
+    const { app, prisma, leaId } = await createSeededDemoInstance()
+
+    await postSession(app, { userId: leaId })
+
+    const row = await prisma.session.findFirst({ orderBy: { createdAt: 'desc' } })
+    expect(row!.expiresAt.getTime() - row!.createdAt.getTime()).toBe(24 * 60 * 60 * 1000)
+  })
+
   it('does not remember the session, so it dies with the day', async () => {
     const { app, leaId } = await createSeededDemoInstance()
 
