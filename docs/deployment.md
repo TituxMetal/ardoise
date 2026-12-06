@@ -150,33 +150,64 @@ as `bun run seed:demo`. A seed that fails takes the API process down instead of
 serving a half-built demo, so the restart policy retries it; see
 [Remove the demo dataset](#remove-the-demo-dataset) when it keeps failing.
 
-| Item     | Demo value                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| Accounts | `lea@ardoise.test` and `bob@ardoise.test`                                                         |
-| Password | `ardoise-demo`, both accounts                                                                     |
-| Group    | `Démo Ardoise`, both accounts as Members                                                          |
-| Invite   | `https://<hostname>/invites/ardoise-demo-invite`                                                  |
-| Expenses | `Courses` 30,00 € paid by Léa, `Essence` 20,00 € paid by Bob — each split between the two Members |
-| Service  | `Bricolage` 20,00 € provided by Léa, split between the two Members                                |
-| Payback  | Bob pays Léa 5,00 €                                                                               |
-| Balances | Léa **+10,00 €**, Bob **−10,00 €**                                                                |
+### The dataset
 
-Every seeded row is dated 2026-01-01. The API stores whole cents; the app displays
-euros, so the table above is what a browser shows.
+Five Demo accounts and four independent Groups. Each Group earns its place by one
+invariant, and memberships cross them — Léa, Bob and Camille share three Groups,
+Nino only two — so that a Balance visibly never crosses a Group. Every Balance
+below is derived by the domain rules; nobody types one in.
+
+| Group                                          | Members                      | What it holds                                                                                                                                              |
+| ---------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Coloc` — `/groups/demo-1-coloc`               | Léa, Bob, Camille            | `Courses` 10,00 € paid by Léa, split three ways: **3,34 / 3,33 / 3,33** — the equal split and its leftover cent                                            |
+| `Week-end` — `/groups/demo-2-week-end`         | Léa, Bob                     | `Gîte` 60,00 € and `Train` 20,00 € paid by Léa, `Ménage` 20,00 € provided by Bob, then Bob pays Léa 30,00 € — the Payback cap to the cent, landing at zero |
+| `Anniversaire` — `/groups/demo-3-anniversaire` | Léa, Bob, Camille            | `Salle` 30,00 € and `Gâteau` 30,00 € — a Service beside an Expense of the same amount — plus `Boissons` 12,00 € and two partial Paybacks                   |
+| `Bureau` — `/groups/demo-4-bureau`             | Camille, Nino, one free seat | `Café` 30,00 €, `Fournitures` 10,00 €, `Repassage` 20,00 €, and the Payback that settles it                                                                |
+
+| Item     | Demo value                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| Accounts | `lea@ardoise.test`, `bob@ardoise.test`, `camille@ardoise.test`, `nino@ardoise.test`, `mina@ardoise.test`      |
+| Password | `ardoise-demo`, all five                                                                                      |
+| Groups   | `Coloc`, `Week-end`, `Anniversaire`, `Bureau` — the ids above never change, so a shared link survives a Reset |
+| Invite   | `https://<hostname>/invites/ardoise-demo-invite`, the free seat of `Bureau`                                   |
+| Expenses | seven, listed Group by Group above                                                                            |
+| Services | three: `Ménage`, `Gâteau`, `Repassage`                                                                        |
+| Paybacks | four: two partial, two landing exactly at zero                                                                |
+| Balances | Léa **+7,66 €**, Bob **−0,33 €**, Camille **−7,33 €**, Nino **0,00 €**, Mina **0,00 €**                       |
+
+The per-Group Balances those totals sum, which is where the rules are visible:
+
+| Group          | Balances                                              |
+| -------------- | ----------------------------------------------------- |
+| `Coloc`        | Léa **+6,66 €**, Bob **−3,33 €**, Camille **−3,33 €** |
+| `Week-end`     | Léa **0,00 €**, Bob **0,00 €**                        |
+| `Anniversaire` | Léa **+1,00 €**, Bob **+3,00 €**, Camille **−4,00 €** |
+| `Bureau`       | Camille **0,00 €**, Nino **0,00 €**                   |
+
+`Mina` is a Member of no Group on purpose: she is the identity a visitor takes into
+the free seat of `Bureau`, so nobody has to register to play the Invite flow. A
+Balance is derived per Group and never crosses one, which is why the totals above
+are a sum of independent Slates and not a second ledger.
+
+Every seeded row is dated a whole number of days before the moment the dataset was
+written — two days for the newest, five weeks for the oldest — so a Reset moves the
+whole history with it and an untouched demo never looks like it comes from another
+era. The API stores whole cents; the app displays euros, so the amounts above are
+what a browser shows.
 
 The flow the dataset exists to verify:
 
-1. Sign in as `lea@ardoise.test`.
-2. The Groups list shows `Démo Ardoise`; open it and read the slate: two Expenses,
-   one Service, one Payback, and the Balances above — Léa is owed 10,00 €.
-3. Copy the Group's Invite link, then sign out.
-4. Paste the link — `/invites/ardoise-demo-invite` — into the address bar: the
-   Invite page opens while signed out.
-5. Registration is refused on a demo instance, so playing the Invite by hand needs
-   the flag turned off first: register a second account from that page, then press
-   **Rejoindre le Groupe**. Registration alone does not join — the button is the
-   join — so the account becomes a Member of `Démo Ardoise` only once it is
-   pressed.
+1. Open the site signed out: the sign-in card offers one click per Demo account.
+   Click **Léa**; the page reloads as her, on the same URL.
+2. `Coloc` shows `Courses` split 3,34 / 3,33 / 3,33.
+3. `Week-end` is settled: the Payback takes Bob to exactly zero.
+4. `Anniversaire` holds a Service and an Expense of the same amount, each crediting
+   the Member who provided it or paid it.
+5. Click **Mina** in the panel, open `/invites/ardoise-demo-invite`, and press
+   **Rejoindre le Groupe**: she takes the free seat of `Bureau` without
+   registering.
+6. Press **Réinitialiser la démo**: the four Groups come back with the same ids,
+   the same Slate, and days counted from that press.
 
 The same seed runs by hand against a local database: from `apps/api`, run
 `DEMO_MODE=true bun run seed:demo`. It targets the database the local API serves —
@@ -192,11 +223,12 @@ dataset stays where it is.
 ## Remove the demo dataset
 
 A demo dataset is easy to remove and, on a demo instance, meant to stay: the seed
-writes the only account that can sign in. Turning `DEMO_MODE` off stops the boot
+writes the only accounts that can sign in. Turning `DEMO_MODE` off stops the boot
 seed from running again and hands back the full auth surface, but it removes
-nothing already written: the two accounts keep the password published above, and
-the Group keeps its known Invite secret, so anyone who has read this runbook can
-sign in and join. Tear the data down once the deployment stops being a demo.
+nothing already written: the five accounts keep the password published above, and
+the four Groups keep their known Invite secrets, so anyone who has read this
+runbook can sign in and join. Tear the data down once the deployment stops being a
+demo.
 
 On a demo instance, press **Réinitialiser la démo** once before tearing anything
 down: the Reset erases every Demo Group and everything hanging off them, so only
@@ -206,17 +238,25 @@ the demo accounts are left to remove below.
   the first thing on the volume: stop the stack, delete its volume (Docker
   registers it as `<stack-name>_data`), remove the `DEMO_MODE` variable, and
   redeploy. The API migrates the fresh volume on boot and serves an empty Ardoise.
-- **A stack that already holds real data**: stop the stack and delete the two
-  Users and the Group with any SQLite client against the volume:
+- **A stack that already holds real data**: stop the stack and delete the five
+  Users and the four Groups with any SQLite client against the volume:
 
   ```sql
   PRAGMA foreign_keys = ON;
-  DELETE FROM user WHERE email IN ('lea@ardoise.test', 'bob@ardoise.test');
-  DELETE FROM "group" WHERE inviteSecret = 'ardoise-demo-invite';
+  DELETE FROM user WHERE email IN (
+    'lea@ardoise.test',
+    'bob@ardoise.test',
+    'camille@ardoise.test',
+    'nino@ardoise.test',
+    'mina@ardoise.test'
+  );
+  DELETE FROM "group" WHERE isDemo = 1;
   ```
 
   The schema cascades: each User takes their Sessions, Accounts and Member seats,
-  and the Group takes its Members, Expenses, Services and Paybacks. SQLite
+  and each Group takes its Members, Expenses, Services and Paybacks. The Group
+  delete goes by the demo flag the Reset itself uses, so a Group added to the
+  dataset later is taken without editing this SQL. SQLite
   enforces that per connection and leaves it off by default, so the `PRAGMA` is
   load-bearing — without it the two `DELETE`s drop the rows they name and leave
   everything hanging off them behind. Leave the stack stopped until the volume is
