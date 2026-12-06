@@ -35,7 +35,7 @@ const createTestReset = async () => {
   const demoSettings = { ...defaultDemoSettings, demoMode: true }
   const auth = createAuth(prisma, demoSettings)
   const deps: ResetDemoDeps = {
-    ...createApiDeps(prisma, demoSettings),
+    ...createApiDeps(prisma),
     signUp: auth.signUp,
     credentials: prismaDemoCredentialsAdapter(prisma),
     signIn: authDemoSignIn(auth)

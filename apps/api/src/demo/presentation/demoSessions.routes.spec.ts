@@ -25,7 +25,7 @@ const createDemoInstance = async (demoSettings: DemoSettings) => {
 
   const prisma = createPrismaClient(url)
   const auth = createAuth(prisma, demoSettings)
-  const deps = { ...createApiDeps(prisma, demoSettings), signUp: auth.signUp }
+  const deps = { ...createApiDeps(prisma), signUp: auth.signUp }
   const app = createApp(prisma, auth, demoSettings)
   return { prisma, auth, app, deps }
 }

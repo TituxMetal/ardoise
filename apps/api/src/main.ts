@@ -15,7 +15,7 @@ const auth = createAuth(prisma, demoSettings)
 // table is empty. The container runs the migrations first (`docker/start.sh`),
 // so a fresh volume comes up populated with no second variable to remember.
 const seed = await demoSeedOnBoot({
-  ...createApiDeps(prisma, demoSettings),
+  ...createApiDeps(prisma),
   signUp: auth.signUp,
   demoMode: demoSettings.demoMode,
   now: new Date()

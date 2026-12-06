@@ -92,7 +92,7 @@ export const createTestApi = async (options: TestApiOptions = {}): Promise<TestA
     // instance boots seeded, and the harness reproduces that rather than writing
     // the dataset by hand.
     await seedDemoData({
-      ...createApiDeps(prisma, demoSettings),
+      ...createApiDeps(prisma),
       now: new Date(),
       signUp: auth.signUp
     })
