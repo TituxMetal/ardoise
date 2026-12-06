@@ -11,6 +11,7 @@ import { createClient } from '@libsql/client'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isPortTaken } from '../portCheck'
 
 const migrationsDir = fileURLToPath(new URL('../../api/prisma/migrations', import.meta.url))
 
@@ -33,6 +34,18 @@ if (!url.startsWith('file:')) {
 }
 
 const databasePath = fileURLToPath(url)
+
+// The reset destroys the database, so nothing may be using it. A running suite answers on
+// the API port before its web server even listens, which makes this probe a reliable
+// "is another run using this file?" — Playwright guards the web port on its own, before
+// it runs this command.
+const apiPort = process.env.API_PORT
+
+if (apiPort && (await isPortTaken(Number(apiPort)))) {
+  throw new Error(
+    `prepareDatabase: the API port ${apiPort} is already in use, so another run may own ${databasePath}; refusing to reset it.`
+  )
+}
 
 for (const suffix of databaseSuffixes) {
   rmSync(`${databasePath}${suffix}`, { force: true })
