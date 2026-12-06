@@ -55,6 +55,18 @@ const demoAccountIds = async (prisma: Prisma) => ({
 
 const status = (app: ReturnType<typeof createApp>) => app.request('/demo/status')
 
+const switchTo = async (app: ReturnType<typeof createApp>, userId: string) => {
+  const response = await app.request('/demo/sessions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ userId })
+  })
+  return response.headers
+    .getSetCookie()
+    .map(cookie => cookie.split(';')[0])
+    .join('; ')
+}
+
 const demoAccountsOf = async (app: ReturnType<typeof createApp>) => {
   const response = await status(app)
   const body = (await response.json()) as {
@@ -106,6 +118,28 @@ describe('GET /demo/status', () => {
     const response = await status(app)
 
     expect(response.status).toBe(200)
+  })
+
+  it('leaves the free seat of Bureau to a Demo account that is not yet a Member', async () => {
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+
+    // The published Invite link is live before anybody signs in, which is what makes
+    // the flow playable by a visitor rather than a fixture only a spec can reach.
+    const preview = await app.request('/invites/ardoise-demo-invite/preview')
+    // Mina is the Demo account the runbook sends to that link, one click from the panel.
+    const cookie = await switchTo(app, ids.mina)
+    const joined = await app.request('/invites/ardoise-demo-invite', {
+      method: 'POST',
+      headers: { cookie }
+    })
+    const group = (await joined.json()) as { members: { name: string }[] }
+
+    expect(preview.status).toBe(200)
+    expect(((await preview.json()) as { name: string }).name).toBe('Bureau')
+    expect(joined.status).toBe(200)
+    expect(group.members.map(member => member.name).sort()).toEqual(['Camille', 'Mina', 'Nino'])
   })
 
   it('leaves a real Group out of both the Balances and the Group list', async () => {
