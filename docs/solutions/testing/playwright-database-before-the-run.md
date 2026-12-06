@@ -43,8 +43,21 @@ A database of its own is only half of it: the suite must also be sure the API an
 the proxy is the one it started. `reuseExistingServer: false` guards the web URL, but
 nothing guarded the API port — and `bun --watch` **keeps running** after `Bun.serve`
 fails to bind, so a foreign API on `:3001` let the whole suite pass while writing its
-users into that process's database. `startApi` in `apps/web/StartApi.plugin.ts` now
-probes the port before it spawns anything and fails the server if someone else owns it.
+users into that process's database.
+
+Two guards, and they answer different questions:
+
+- `startApi` probes the port before it spawns anything (`apps/web/portCheck.ts`), so the
+  common case fails at once with a message that names the port.
+- A probe is check-then-use: another process can take the port in the gap. So the dev
+  server **does not listen until the API it started prints its `listening on` line**.
+  That line is the only proof of ownership a probe cannot give, and a bind failure never
+  prints it, so the web server dies instead of proxying a stranger.
+
+The same ordering protects the reset: `prepareDatabase.ts` refuses to delete the database
+while something answers on the API port, and because a booting suite has its API up
+before its web server listens, that is exactly "another run owns this file". The web port
+needs no check of its own: Playwright refuses `url` conflicts before it runs the command.
 
 ## Where it lives
 
