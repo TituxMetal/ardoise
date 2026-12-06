@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { createApiDeps, createApp } from 'api/createApp'
 import { defaultDemoSettings } from 'api/demo/domain'
 import { seedDemoData } from 'api/shared/application'
-import { createPrismaClient } from 'api/shared/infrastructure'
-import type { Auth, AuthSignIn, SessionUser } from 'api/shared/application'
+import { createAuth, createPrismaClient } from 'api/shared/infrastructure'
+import type { Auth, AuthSignIn, AuthSignUp, SessionUser } from 'api/shared/application'
 import { createDemoClient, type DemoClient } from '~features/demo'
 import { createExpensesClient, type ExpensesClient } from '~features/expenses'
 import { createGroupsClient, type GroupsClient } from '~features/groups'
@@ -20,8 +20,15 @@ export const testUsers = {
   camille: { id: 'camille', name: 'Camille' }
 } satisfies Record<string, SessionUser>
 
-const stubAuth = (users: Record<string, SessionUser>): Auth & AuthSignIn => ({
-  handler: () => Promise.resolve(new Response('stubbed auth', { status: 404 })),
+// The session read and the switch's sign-in are the harness's (`x-test-user`); the
+// rest of the auth surface is the real one, so the Reset's closing sign-in and the
+// credential routes answer against the same database the app writes.
+const stubAuth = (
+  users: Record<string, SessionUser>,
+  auth: Auth & AuthSignIn & AuthSignUp
+): Auth & AuthSignIn & AuthSignUp => ({
+  handler: request => auth.handler(request),
+  signUp: auth.signUp,
   getSessionUser: async headers => {
     const userId = headers.get('x-test-user')
     return userId ? (users[userId] ?? null) : null
@@ -74,22 +81,20 @@ export const createTestApi = async (options: TestApiOptions = {}): Promise<TestA
 
   const prisma = createPrismaClient(url)
   const demoSettings = { ...defaultDemoSettings, demoMode: options.demoMode ?? false }
+  const auth = createAuth(prisma, demoSettings)
   if (demoSettings.demoMode) {
     // The demo seed only runs on an empty user table, so it goes first: a demo
     // instance boots seeded, and the harness reproduces that rather than writing
     // the dataset by hand.
     await seedDemoData({
       ...createApiDeps(prisma, demoSettings),
-      signUp: async ({ email, name }) => {
-        const id = crypto.randomUUID()
-        await prisma.user.create({ data: { id, email, name } })
-        return { id, name }
-      }
+      now: new Date(),
+      signUp: auth.signUp
     })
   }
   await seedUsers(prisma)
 
-  const app = createApp(prisma, stubAuth(testUsers), demoSettings)
+  const app = createApp(prisma, stubAuth(testUsers, auth), demoSettings)
   const close = async () => {
     await prisma.$disconnect()
     rmSync(dir, { recursive: true, force: true })

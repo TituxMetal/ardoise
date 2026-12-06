@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { seedDemoData, type DemoSeedDeps } from './seedDemoData.uc'
+import { seedDemoData, type DemoDatasetDeps } from './seedDemoData.uc'
 
 // Every migration, in order: the seed drives the adapters the running database
 // serves, so the schema has to match it whole rather than a subset.
@@ -25,7 +25,11 @@ const createTestSeed = async () => {
   sqlite.close()
 
   const prisma = createPrismaClient(url)
-  const deps: DemoSeedDeps = { ...createApiDeps(prisma), signUp: createAuth(prisma).signUp }
+  const deps: DemoDatasetDeps = {
+    ...createApiDeps(prisma),
+    signUp: createAuth(prisma).signUp,
+    now: new Date('2026-12-06T10:00:00.000Z')
+  }
   return { prisma, deps }
 }
 

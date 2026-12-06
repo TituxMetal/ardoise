@@ -11,7 +11,8 @@ const auth = createAuth(prisma, demoSettings)
 const outcome = await demoSeedOnBoot({
   ...createApiDeps(prisma, demoSettings),
   signUp: auth.signUp,
-  demoMode: demoSettings.demoMode
+  demoMode: demoSettings.demoMode,
+  now: new Date()
 })
 
 if (outcome.seeded) {

@@ -7,9 +7,11 @@ export type UserRepository = {
   hasEmail: (email: string) => Promise<boolean>
   /**
    * The demo's allowlist, and the only way to read several Users at once: a flag,
-   * never a directory, and nothing under `/users` exposes it.
+   * never a directory, and nothing under `/users` exposes it. The email rides along
+   * because the Reset matches a Demo account to the identity it restores; it is not
+   * a search key and nobody searches by it.
    */
-  listDemo: () => Promise<{ id: string; name: string }[]>
+  listDemo: () => Promise<{ id: string; name: string; email: string }[]>
   /**
    * One Demo account, resolved for the identity switch. A User who is not a Demo
    * account answers `null` exactly as an id that does not exist, so the caller

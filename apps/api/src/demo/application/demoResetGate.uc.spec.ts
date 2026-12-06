@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from 'vite-plus/test'
+import type { DemoSettings } from '../domain'
+import { demoResetGate, type DemoResetGateDeps } from './demoResetGate.uc'
+
+const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+
+const createGate = (start: string, overrides: Partial<DemoSettings> = {}) => {
+  const clock = { now: new Date(start) }
+  const reset = vi.fn<(now: Date) => Promise<void>>(async () => {})
+  const settings: DemoSettings = {
+    demoMode: true,
+    resetTtlMs: 24 * HOUR,
+    resetMinIntervalMs: 5 * MINUTE,
+    now: () => clock.now,
+    ...overrides
+  }
+  const deps: DemoResetGateDeps = { reset, settings }
+  const advance = (ms: number) => {
+    clock.now = new Date(clock.now.getTime() + ms)
+  }
+  return { gate: demoResetGate(deps), reset, clock, advance }
+}
+
+describe('demoResetGate', () => {
+  it('starts the freshness window on the first request instead of resetting a demo it knows nothing about', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+
+    await gate.observe()
+    advance(23 * HOUR)
+    await gate.observe()
+
+    expect(reset).not.toHaveBeenCalled()
+  })
+
+  it('resets on the first request that finds the demo older than its TTL, not a moment before', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.observe()
+
+    advance(24 * HOUR - 1)
+    await gate.observe()
+    expect(reset).not.toHaveBeenCalled()
+
+    advance(1)
+    await gate.observe()
+    expect(reset).toHaveBeenCalledTimes(1)
+    expect(gate.lastResetAt()).toEqual(new Date('2026-12-07T10:00:00.000Z'))
+  })
+
+  it('resets once when two requests notice at the same time', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.observe()
+    advance(24 * HOUR)
+
+    await Promise.all([gate.observe(), gate.observe()])
+
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds no Reset instant until one has run', async () => {
+    const { gate, advance } = createGate('2026-12-06T10:00:00.000Z')
+
+    await gate.observe()
+    advance(23 * HOUR)
+    await gate.observe()
+
+    expect(gate.lastResetAt()).toBeNull()
+  })
+
+  it('refuses the button inside its own interval and names the instant to retry', async () => {
+    const { gate, reset } = createGate('2026-12-06T10:00:00.000Z')
+
+    const first = await gate.press()
+    const second = await gate.press()
+
+    expect(first).toEqual({ pressed: true, lastResetAt: new Date('2026-12-06T10:00:00.000Z') })
+    expect(second).toEqual({
+      pressed: false,
+      lastResetAt: new Date('2026-12-06T10:00:00.000Z'),
+      retryAt: new Date('2026-12-06T10:05:00.000Z')
+    })
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the button reset again once its interval has elapsed', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.press()
+
+    advance(5 * MINUTE)
+    const second = await gate.press()
+
+    expect(second).toEqual({ pressed: true, lastResetAt: new Date('2026-12-06T10:05:00.000Z') })
+    expect(reset).toHaveBeenCalledTimes(2)
+  })
+
+  it('does nothing at all on an instance whose flag is off', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z', { demoMode: false })
+
+    await gate.observe()
+    advance(48 * HOUR)
+    await gate.observe()
+
+    expect(reset).not.toHaveBeenCalled()
+    expect(gate.lastResetAt()).toBeNull()
+  })
+})

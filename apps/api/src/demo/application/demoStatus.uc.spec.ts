@@ -13,8 +13,8 @@ const users = {
   count: async () => 2,
   hasEmail: async () => false,
   listDemo: async () => [
-    { id: 'u-lea', name: 'Léa' },
-    { id: 'u-camille', name: 'Camille' }
+    { id: 'u-lea', name: 'Léa', email: 'lea@ardoise.test' },
+    { id: 'u-camille', name: 'Camille', email: 'camille@example.com' }
   ],
   findDemoById: async () => null
 }
