@@ -129,7 +129,8 @@ before pressing it, not after.
   the dataset exactly as it was seeded, written through the application's own use
   cases so the Balances re-derive. It ends with one real server-side sign-in, so a
   Reset that cannot restore the published password fails loudly instead of serving a
-  demo nobody can enter.
+  demo nobody can enter; the session that sign-in opens is deleted straight after,
+  so a Reset leaves no session behind.
 - **What it erases.** Every Demo Group and everything hanging off it, by cascade —
   including rows a real User wrote into one, and that User's seat there. The demo is a
   property of the container, not of the contents.
