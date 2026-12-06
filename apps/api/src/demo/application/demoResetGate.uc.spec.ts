@@ -93,6 +93,36 @@ describe('demoResetGate', () => {
     expect(reset).toHaveBeenCalledTimes(2)
   })
 
+  it('lets a press run straight after the lazy Reset it arrived behind', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.observe()
+    advance(24 * HOUR)
+
+    // The middleware runs first on the press's own request: it is this request that
+    // notices the demo is stale, and the button must not then refuse itself.
+    await gate.observe()
+    const press = await gate.press()
+
+    expect(press).toEqual({ pressed: true, lastResetAt: new Date('2026-12-07T10:00:00.000Z') })
+    expect(reset).toHaveBeenCalledTimes(2)
+  })
+
+  it('still refuses the next press inside the interval the Reset just started', async () => {
+    const { gate, advance } = createGate('2026-12-06T10:00:00.000Z')
+    await gate.observe()
+    advance(24 * HOUR)
+    await gate.observe()
+
+    await gate.press()
+    const refused = await gate.press()
+
+    expect(refused).toEqual({
+      pressed: false,
+      lastResetAt: new Date('2026-12-07T10:00:00.000Z'),
+      retryAt: new Date('2026-12-07T10:05:00.000Z')
+    })
+  })
+
   it('does nothing at all on an instance whose flag is off', async () => {
     const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z', { demoMode: false })
 
