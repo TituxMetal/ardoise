@@ -116,7 +116,17 @@ describe('POST /demo/sessions', () => {
     await postSession(app, { userId: leaId })
 
     const row = await prisma.session.findFirst({ orderBy: { createdAt: 'desc' } })
-    expect(row!.expiresAt.getTime() - row!.createdAt.getTime()).toBe(24 * 60 * 60 * 1000)
+
+    // The lifetime is a range, never an exact instant: better-auth computes
+    // `expiresAt` from a JavaScript `Date`, while SQLite fills `createdAt` from
+    // its own `now()` a few milliseconds later, so the gap is one day minus that
+    // sliver. The bounds still fail for a session that lives a week or a minute.
+    const day = 24 * 60 * 60 * 1000
+    const slack = 5 * 1000
+    const lifetime = row!.expiresAt.getTime() - row!.createdAt.getTime()
+
+    expect(lifetime).toBeGreaterThan(day - slack)
+    expect(lifetime).toBeLessThanOrEqual(day)
   })
 
   it('does not remember the session, so it dies with the day', async () => {
