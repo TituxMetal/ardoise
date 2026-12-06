@@ -1,5 +1,4 @@
-import type { AuthSignIn } from '~/shared/application'
-import { DEMO_PASSWORD } from '~/shared/application'
+import { DEMO_PASSWORD, type AuthSignIn } from '~/shared/application'
 import { notFound } from '~/shared/domain'
 import type { UserRepository } from '~/users/domain'
 

@@ -1,6 +1,5 @@
 import type { UserRepository } from '~/users/domain'
-import { demoBalances } from '../domain'
-import type { DemoRepository } from '../domain'
+import { demoBalances, type DemoRepository } from '../domain'
 import type { DemoStatusDto } from './demoStatus.dto'
 
 export type DemoStatusDeps = {
