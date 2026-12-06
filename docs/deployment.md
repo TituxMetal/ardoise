@@ -31,14 +31,16 @@ under a `sha-<hash>` tag, and the commit that is newest on `main` also tags them
 1. In Arcane, create a stack and paste the contents of `docker/compose.yaml`.
 2. Add the stack environment variables below, with your own values.
 
-| Variable             | Service | Value                         | Meaning                                                                                                                                                                                                        |
-| -------------------- | ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | api     | `file:/data/ardoise.db`       | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                                                                 |
-| `BETTER_AUTH_URL`    | api     | `https://ardoise.example.com` | The public origin of the site: the scheme and hostname a browser uses.                                                                                                                                         |
-| `BETTER_AUTH_SECRET` | api     | output of the command below   | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                                                                        |
-| `RUN_MIGRATIONS`     | api     | `true` (the default)          | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                                                                  |
-| `DEMO_MODE`          | api     | `true` for a demo, else unset | Turns the instance into a demo: it seeds the demo dataset on boot while the database is empty, refuses registration and the password change, and publishes the demo account. Off unless set to exactly `true`. |
-| `API_URL`            | web     | `http://ardoise-api:3000`     | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                                                                      |
+| Variable                  | Service | Value                         | Meaning                                                                                                                                                                                                        |
+| ------------------------- | ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | api     | `file:/data/ardoise.db`       | The SQLite database on the stack volume; the Prisma CLI and the runtime resolve the same file.                                                                                                                 |
+| `BETTER_AUTH_URL`         | api     | `https://ardoise.example.com` | The public origin of the site: the scheme and hostname a browser uses.                                                                                                                                         |
+| `BETTER_AUTH_SECRET`      | api     | output of the command below   | Signs sessions. At least 32 characters, and never the placeholder committed in `apps/api/.env.example`.                                                                                                        |
+| `RUN_MIGRATIONS`          | api     | `true` (the default)          | Applies pending database migrations on boot, before the API serves; set `false` to skip them.                                                                                                                  |
+| `DEMO_MODE`               | api     | `true` for a demo, else unset | Turns the instance into a demo: it seeds the demo dataset on boot while the database is empty, refuses registration and the password change, and publishes the demo account. Off unless set to exactly `true`. |
+| `DEMO_RESET_TTL`          | api     | `86400` (the default)         | A demo left alone for this many **whole seconds** comes back fresh on the next request: the Reset runs then, no scheduler involved. A non-numeric or zero value falls back to the default.                     |
+| `DEMO_RESET_MIN_INTERVAL` | api     | `300` (the default)           | Whole seconds the panel's Reset button waits between two presses, so hammering cannot keep the demo empty. A press that arrives early is refused and told when to retry.                                       |
+| `API_URL`                 | web     | `http://ardoise-api:3000`     | Where the web container forwards `/api` calls; the API's name on the stack's networks and its fixed port.                                                                                                      |
 
 Generate the secret on the server or your machine, and paste the output:
 
@@ -111,6 +113,38 @@ The comparison is exact: `True`, `1`, or a value with a trailing space turns dem
 mode off. Leave `RUN_MIGRATIONS` at its default `true` on a fresh volume — the
 seed needs the schema the migrations apply.
 
+`DEMO_RESET_TTL` and `DEMO_RESET_MIN_INTERVAL` are counts of seconds, not
+milliseconds and not durations like `24h`: `DEMO_RESET_TTL=3600` makes a demo left
+alone for an hour come back fresh, `DEMO_RESET_MIN_INTERVAL=60` lets the button be
+pressed once a minute. Both have defaults (24 h and 5 min) and both ignore a value
+that is not a whole positive number.
+
+### The Reset
+
+A demo instance repairs itself. The panel carries **Réinitialiser la démo**, the age
+of the last Reset, and the sentence saying what a Reset erases; the visitor is told
+before pressing it, not after.
+
+- **What it restores.** Every Demo account's name and the published password, then
+  the dataset exactly as it was seeded, written through the application's own use
+  cases so the Balances re-derive. It ends with one real server-side sign-in, so a
+  Reset that cannot restore the published password fails loudly instead of serving a
+  demo nobody can enter.
+- **What it erases.** Every Demo Group and everything hanging off it, by cascade —
+  including rows a real User wrote into one, and that User's seat there. The demo is a
+  property of the container, not of the contents.
+- **What it leaves alone.** A real User's own Groups, their name, their seats
+  elsewhere and their session.
+- **When it runs.** Nothing schedules it. The first request that notices the demo is
+  older than `DEMO_RESET_TTL` runs the Reset before answering, once, even if two
+  requests arrive together. The last Reset instant lives in the process's memory, so a
+  restart seeds an empty volume and never resets a populated demo; a restart also
+  starts the age over. One Reset at a time, always.
+- **When it refuses.** A press inside `DEMO_RESET_MIN_INTERVAL` answers `409` with
+  `lastResetAt` and `retryAt`, so the panel can say when to try again instead of
+  leaving a dead button. It is not a `429`: nothing was rate limited, the demo's state
+  refused the request.
+
 The seed runs only while the `user` table is empty, and it is the same code path
 as `bun run seed:demo`. A seed that fails takes the API process down instead of
 serving a half-built demo, so the restart policy retries it; see
@@ -163,6 +197,10 @@ seed from running again and hands back the full auth surface, but it removes
 nothing already written: the two accounts keep the password published above, and
 the Group keeps its known Invite secret, so anyone who has read this runbook can
 sign in and join. Tear the data down once the deployment stops being a demo.
+
+On a demo instance, press **Réinitialiser la démo** once before tearing anything
+down: the Reset erases every Demo Group and everything hanging off them, so only
+the demo accounts are left to remove below.
 
 - **A stack that holds no real data yet** — the usual case, where the dataset was
   the first thing on the volume: stop the stack, delete its volume (Docker
