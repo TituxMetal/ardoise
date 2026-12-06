@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
-import type { Auth, AuthSignUp } from '../application'
+import type { Auth, AuthSignIn, AuthSignUp } from '../application'
 
 /**
  * The routes a demo instance takes off the browser: the two doors the published
@@ -41,7 +41,7 @@ export const createAuthOptions = (
 export const createAuth = (
   prisma: PrismaClient,
   demoSettings: DemoSettings = defaultDemoSettings
-): Auth & AuthSignUp => {
+): Auth & AuthSignUp & AuthSignIn => {
   const auth = betterAuth(createAuthOptions(prisma, demoSettings))
 
   return {
@@ -49,6 +49,18 @@ export const createAuth = (
     signUp: async ({ email, password, name }) => {
       const { user } = await auth.api.signUpEmail({ body: { email, password, name } })
       return { id: user.id, name: user.name }
+    },
+    // A server-side call never passes through the router, so `disabledPaths`
+    // does not apply here: the demo's own sign-in survives the closed browser
+    // surface. `returnHeaders` keeps the whole `Set-Cookie` value — attributes,
+    // lifetime and the "do not remember" companion cookie — instead of a token
+    // a caller would have to re-sign.
+    signIn: async ({ email, password }) => {
+      const { headers } = await auth.api.signInEmail({
+        body: { email, password, rememberMe: false },
+        returnHeaders: true
+      })
+      return headers.getSetCookie()
     },
     getSessionUser: async headers => {
       const session = await auth.api.getSession({ headers })

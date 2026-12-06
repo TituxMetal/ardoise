@@ -29,7 +29,11 @@ export type DemoSeedOutcome = { seeded: false } | { seeded: true; slate: GroupDt
  * same values, so the runbook prints the exact Invite link and the reference
  * Balances the Payback leaves behind.
  */
-const DEMO_PASSWORD = 'ardoise-demo'
+
+// The published demo password, standing next to the accounts it opens: the seed
+// signs its Demo accounts in with it and the identity switch signs a visitor in
+// with the same string, so a Reset cannot move one without the other.
+export const DEMO_PASSWORD = 'ardoise-demo'
 const DEMO_DAY = '2026-01-01'
 const DEMO_GROUP_NAME = 'Démo Ardoise'
 const DEMO_INVITE_SECRET = 'ardoise-demo-invite'
