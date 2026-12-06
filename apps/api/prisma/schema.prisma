@@ -12,6 +12,8 @@ model User {
   email         String
   emailVerified Boolean   @default(false)
   image         String?
+  /// The switch's allowlist: only a Demo account can be become known by a visitor.
+  isDemo        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
@@ -74,6 +76,8 @@ model Group {
   id           String      @id
   name         String
   inviteSecret String      @unique
+  /// The Reset's delete set: a Group a Demo account created is a Demo Group.
+  isDemo       Boolean     @default(false)
   members      Member[]
   expenses     Expense[]
   services     Service[]
