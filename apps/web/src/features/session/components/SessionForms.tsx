@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { demoClient, type DemoClient } from '~features/demo'
+import { DemoSwitch, demoClient, type DemoClient, type DemoStatus } from '~features/demo'
 import { SignInForm } from './SignInForm'
 import { SignUpForm } from './SignUpForm'
 
@@ -19,7 +19,8 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
   // One signal, two consequences: the same `/demo/status` 404 that keeps the
   // panel away also keeps the registration path unadvertised. A demo instance
   // closes sign-up on the server, so offering the tab would only invite a 404.
-  const [demoMode, setDemoMode] = useState(false)
+  // When it answers, its Demo accounts are the one click a visitor needs.
+  const [demo, setDemo] = useState<DemoStatus | null>(null)
   const baseId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const panelIds: Record<AuthTab, string> = {
@@ -37,13 +38,13 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
       .status()
       .then(status => {
         if (!disposed) {
-          setDemoMode(status !== null)
+          setDemo(status)
         }
       })
       .catch(() => {
         // An instance that cannot answer the status route is not a demo instance.
         if (!disposed) {
-          setDemoMode(false)
+          setDemo(null)
         }
       })
     return () => {
@@ -67,14 +68,19 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
     tabRefs.current[target]?.focus()
   }
 
-  if (demoMode) {
+  if (demo !== null) {
     return (
       <section className="mx-auto w-full max-w-sm" aria-label="Authentification">
-        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
-          <p className="mb-4 text-sm text-dim">
-            Instance de démonstration : l’inscription est fermée.
-          </p>
+        <div className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
+          <p className="text-sm text-dim">Instance de démonstration : l’inscription est fermée.</p>
           <SignInForm />
+          <div className="space-y-2 border-t border-border pt-4">
+            <p className="text-sm font-semibold">Entrer dans la démo</p>
+            <p className="text-sm text-dim">
+              Un clic suffit : vous devenez ce compte de démonstration, sans mot de passe.
+            </p>
+            <DemoSwitch accounts={demo.accounts} client={client} />
+          </div>
         </div>
       </section>
     )

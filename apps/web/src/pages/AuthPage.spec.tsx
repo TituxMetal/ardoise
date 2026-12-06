@@ -12,7 +12,9 @@ vi.mock('~features/session/api', () => ({
   }
 }))
 
-vi.mock('~features/demo', () => ({
+// The switch is the barrel's other export, so the mocked module keeps it.
+vi.mock('~features/demo', async importOriginal => ({
+  ...(await importOriginal<object>()),
   demoClient: { status: vi.fn(async () => null) }
 }))
 
