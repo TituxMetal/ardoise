@@ -58,17 +58,19 @@ describe('DemoPanel', () => {
     expect(screen.getByText('Vous êtes Léa')).toBeTruthy()
   })
 
-  it('offers one click per Demo account, and the click switches', async () => {
+  it('offers one click per Demo account, and the click switches without leaving the page', async () => {
     const user = userEvent.setup()
     const switchTo = vi.fn(api.demo.switch)
     const assign = vi.spyOn(window.location, 'assign')
-    window.history.replaceState(null, '', '/groups/g-demo')
+    // A page carrying a query string: the pathname and the search both have to survive
+    // the switch, or a filtered Slate comes back unfiltered.
+    window.history.replaceState(null, '', '/groups/g-demo?onglet=depenses')
     render(<DemoPanel name="Léa" client={{ ...api.demo, switch: switchTo }} />)
 
     await user.click(await screen.findByRole('button', { name: 'Devenir Bob' }))
 
     expect(switchTo).toHaveBeenCalledExactlyOnceWith(expect.any(String))
-    expect(assign).toHaveBeenCalledWith('/groups/g-demo')
+    expect(assign).toHaveBeenCalledWith('/groups/g-demo?onglet=depenses')
     assign.mockRestore()
     window.history.replaceState(null, '', '/')
   })
