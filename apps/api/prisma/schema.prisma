@@ -12,7 +12,7 @@ model User {
   email         String
   emailVerified Boolean   @default(false)
   image         String?
-  /// The switch's allowlist: only a Demo account can be become known by a visitor.
+  /// The switch's allowlist: a visitor may only become a Demo account.
   isDemo        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

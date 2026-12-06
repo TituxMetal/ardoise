@@ -23,7 +23,7 @@ describe('defaultDemoSettings', () => {
 })
 
 describe('demoSettingsFrom', () => {
-  it('reads nothing as today, so an empty environment changes no behaviour', () => {
+  it('changes nothing without a variable, so an empty environment is today', () => {
     expect(demoSettingsFrom({})).toEqual({
       demoMode: false,
       resetTtlMs: 24 * HOUR,
