@@ -64,7 +64,11 @@ describe('DemoPanel', () => {
 
   it('renders nothing on an instance whose demo flag is off', async () => {
     const normalApi = await createTestApi()
-    const client = { status: vi.fn(normalApi.demo.status), switch: vi.fn() }
+    const client = {
+      status: vi.fn(normalApi.demo.status),
+      switch: vi.fn(),
+      reset: vi.fn(normalApi.demo.reset)
+    }
 
     render(<DemoPanel name="Léa" client={client} />)
     await waitFor(() => expect(client.status).toHaveBeenCalled())
