@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '~ui'
 import { Link } from '~/lib/router'
 import { demoClient } from '../api'
-import type { DemoClient, DemoStatus } from '../types'
+import { useDemoStatus } from '../hooks'
+import type { DemoClient } from '../types'
 import { DemoReset } from './DemoReset'
 import { DemoSwitch } from './DemoSwitch'
 
@@ -20,28 +21,8 @@ type Props = {
  * each live in their own component; the panel owns the status they share.
  */
 export const DemoPanel = ({ name, client = demoClient }: Props) => {
-  const [status, setStatus] = useState<DemoStatus | null>(null)
+  const { status, replace } = useDemoStatus(client)
   const [open, setOpen] = useState(true)
-
-  useEffect(() => {
-    let disposed = false
-    client
-      .status()
-      .then(next => {
-        if (!disposed) {
-          setStatus(next)
-        }
-      })
-      .catch(() => {
-        // An instance that cannot answer the status route is not a demo instance.
-        if (!disposed) {
-          setStatus(null)
-        }
-      })
-    return () => {
-      disposed = true
-    }
-  }, [client])
 
   if (status === null) {
     return null
@@ -71,7 +52,7 @@ export const DemoPanel = ({ name, client = demoClient }: Props) => {
               </li>
             ))}
           </ul>
-          <DemoReset lastResetAt={status.lastResetAt} onReset={setStatus} client={client} />
+          <DemoReset lastResetAt={status.lastResetAt} onReset={replace} client={client} />
         </div>
       ) : null}
     </aside>
