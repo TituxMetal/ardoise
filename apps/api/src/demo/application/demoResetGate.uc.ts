@@ -1,4 +1,4 @@
-import { demoResetIsAllowed, demoResetIsDue, demoResetRetryAt, type DemoSettings } from '../domain'
+import { demoResetElapsed, demoResetRetryAt, type DemoSettings } from '../domain'
 
 export type DemoResetGateDeps = {
   /** Runs the Reset at the instant the gate decided on; the gate never reads a clock of its own. */
@@ -61,7 +61,7 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
           windowStart = now
           return
         }
-        if (!demoResetIsDue(windowStart, now, settings.resetTtlMs)) {
+        if (!demoResetElapsed(windowStart, now, settings.resetTtlMs)) {
           return
         }
         await reset(now)
@@ -73,7 +73,7 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
         const now = settings.now()
         if (
           lastPressAt !== null &&
-          !demoResetIsAllowed(lastPressAt, now, settings.resetMinIntervalMs)
+          !demoResetElapsed(lastPressAt, now, settings.resetMinIntervalMs)
         ) {
           return {
             pressed: false,
