@@ -1,1 +1,1 @@
-export { useDemoStatus, type DemoStatusRead } from './useDemoStatus'
+export { useDemoStatus, type DemoRead, type DemoStatusRead } from './useDemoStatus'

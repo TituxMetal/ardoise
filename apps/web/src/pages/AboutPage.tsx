@@ -66,9 +66,11 @@ const ENTRIES: LexiconEntry[] = [
 
 export const AboutPage = ({ session = null, client = demoClient }: Props) => {
   // The offer at the bottom is the registration path: a demo instance closes it on
-  // the server, so the same `/demo/status` 404 decides what this page advertises.
-  const { status } = useDemoStatus(client)
-  const demo = status !== null
+  // the server, so the same `/demo/status` 404 decides what this page advertises. A
+  // read still in flight advertises nothing, and only that: a failed read falls back
+  // to registration, which the server still gates.
+  const { read, registrationOpen } = useDemoStatus(client)
+  const demo = read.kind === 'demo'
 
   return (
     <section className="space-y-6">
@@ -119,17 +121,24 @@ export const AboutPage = ({ session = null, client = demoClient }: Props) => {
       </div>
       {session === null ? (
         <div className="space-y-3">
-          <p className="text-dim">
-            {demo
-              ? 'Instance de démonstration : l’inscription est fermée, la page de connexion entre en un clic.'
-              : 'Créer un compte et un premier Groupe est gratuit : aucune invitation n’est nécessaire.'}
-          </p>
-          <Link
-            to="/session"
-            className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent hover:bg-accent/90"
-          >
-            {demo ? 'Entrer dans la démo' : 'Créer un compte'}
-          </Link>
+          {demo ? (
+            <p className="text-dim">
+              Instance de démonstration : l’inscription est fermée, la page de connexion entre en un
+              clic.
+            </p>
+          ) : registrationOpen ? (
+            <p className="text-dim">
+              Créer un compte et un premier Groupe est gratuit : aucune invitation n’est nécessaire.
+            </p>
+          ) : null}
+          {demo || registrationOpen ? (
+            <Link
+              to="/session"
+              className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-semibold text-on-accent hover:bg-accent/90"
+            >
+              {demo ? 'Entrer dans la démo' : 'Créer un compte'}
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </section>

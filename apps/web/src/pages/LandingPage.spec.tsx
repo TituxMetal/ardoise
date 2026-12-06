@@ -24,17 +24,37 @@ describe('LandingPage', () => {
     expect(screen.getByText(/Ardoise en déduit le Solde de chaque membre/)).toBeTruthy()
   })
 
-  it('states the truthful free, invitation-free offer', () => {
+  it('states the truthful free, invitation-free offer', async () => {
     render(<LandingPage client={api.demo} />)
 
-    expect(screen.getByText(/Créer un compte et un premier Groupe est gratuit/)).toBeTruthy()
+    expect(await screen.findByText(/Créer un compte et un premier Groupe est gratuit/)).toBeTruthy()
   })
 
-  it('makes the primary call-to-action lead to registration', () => {
+  it('makes the primary call-to-action lead to registration', async () => {
     render(<LandingPage client={api.demo} />)
 
-    const cta = screen.getByRole('link', { name: 'Créer un compte' })
+    const cta = await screen.findByRole('link', { name: 'Créer un compte' })
     expect(cta.getAttribute('href')).toBe('/session')
+  })
+
+  it('offers no registration path while the status route has not answered', async () => {
+    // A demo instance answers this route late, and its registration is closed on the
+    // server: until the answer is in, the page must not invite a visitor to register.
+    const client = {
+      status: () => new Promise<never>(() => {}),
+      switch: async () => {},
+      reset: async () => ({
+        refused: false as const,
+        status: { accounts: [], groups: [], lastResetAt: null }
+      })
+    }
+
+    render(<LandingPage client={client} />)
+
+    expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Entrer dans la démo' })).toBeNull()
+    expect(screen.queryByText(/Créer un compte et un premier Groupe est gratuit/)).toBeNull()
+    expect(await screen.findByRole('link', { name: 'À propos' })).toBeTruthy()
   })
 
   it('gives the visitor a path to the About page', () => {
