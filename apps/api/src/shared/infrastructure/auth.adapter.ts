@@ -5,14 +5,23 @@ import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
 import type { Auth, AuthSignUp } from '../application'
 
 /**
- * `_demoSettings` is where the demo's own auth surface arrives, carried ahead of
- * its reader: the next slice turns it into the `disabledPaths` that close the
- * credential routes a demo instance publishes, leaving the server's own sign-in
- * working. Underscored because this slice changes no auth behaviour.
+ * The routes a demo instance takes off the browser: the two doors the published
+ * demo password would otherwise open. `disabledPaths` is read by better-auth's
+ * HTTP router only, never by a direct `auth.api.*` call, so the browser loses
+ * the routes the demo's own server-side sign-in and seed keep using. Paths are
+ * relative to `basePath`.
+ */
+const DEMO_DISABLED_PATHS = ['/change-password', '/sign-up/email']
+
+/**
+ * The demo configuration arrives here as a parameter, so the closed credential
+ * surface is a matter of arguments and no spec has to mutate the environment.
+ * Outside demo mode the options are the ones a normal deployment has always
+ * had: `disabledPaths` is empty and every auth route answers.
  */
 export const createAuthOptions = (
   prisma: PrismaClient,
-  _demoSettings: DemoSettings = defaultDemoSettings
+  demoSettings: DemoSettings = defaultDemoSettings
 ) => ({
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
   basePath: '/auth',
@@ -21,6 +30,7 @@ export const createAuthOptions = (
   emailAndPassword: {
     enabled: true
   },
+  disabledPaths: demoSettings.demoMode ? DEMO_DISABLED_PATHS : [],
   // The origin the browser reaches the web app on stays trusted in every environment:
   // local browsers only talk to the Vite server while BETTER_AUTH_URL points at the API.
   // better-auth appends the baseURL origin itself, so the public origin needs no entry
@@ -30,9 +40,9 @@ export const createAuthOptions = (
 
 export const createAuth = (
   prisma: PrismaClient,
-  _demoSettings: DemoSettings = defaultDemoSettings
+  demoSettings: DemoSettings = defaultDemoSettings
 ): Auth & AuthSignUp => {
-  const auth = betterAuth(createAuthOptions(prisma, _demoSettings))
+  const auth = betterAuth(createAuthOptions(prisma, demoSettings))
 
   return {
     handler: request => auth.handler(request),
