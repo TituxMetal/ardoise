@@ -81,10 +81,10 @@ describe('POST /demo/reset', () => {
     expect(response.status).toBe(200)
     expect(body.accounts.map(account => [account.name, account.balance])).toEqual([
       ['Bob', -33],
-      ['Camille', -733],
+      ['Camille', -333],
       ['Léa', 766],
       ['Mina', 0],
-      ['Nino', 0]
+      ['Nino', -400]
     ])
     expect(body.groups).toEqual([
       { id: 'demo-1-coloc', name: 'Coloc' },

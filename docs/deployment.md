@@ -162,7 +162,7 @@ below is derived by the domain rules; nobody types one in.
 | `Coloc` — `/groups/demo-1-coloc`               | Léa, Bob, Camille            | `Courses` 10,00 € paid by Léa, split three ways: **3,34 / 3,33 / 3,33** — the equal split and its leftover cent                                            |
 | `Week-end` — `/groups/demo-2-week-end`         | Léa, Bob                     | `Gîte` 60,00 € and `Train` 20,00 € paid by Léa, `Ménage` 20,00 € provided by Bob, then Bob pays Léa 30,00 € — the Payback cap to the cent, landing at zero |
 | `Anniversaire` — `/groups/demo-3-anniversaire` | Léa, Bob, Camille            | `Salle` 30,00 € and `Gâteau` 30,00 € — a Service beside an Expense of the same amount — plus `Boissons` 12,00 € and two partial Paybacks                   |
-| `Bureau` — `/groups/demo-4-bureau`             | Camille, Nino, one free seat | `Café` 30,00 €, `Fournitures` 10,00 €, `Repassage` 20,00 €, and the Payback that settles it                                                                |
+| `Bureau` — `/groups/demo-4-bureau`             | Camille, Nino, one free seat | `Café` 30,00 €, `Fournitures` 10,00 €, `Repassage` 20,00 €, and a partial Payback that leaves a Balance to read                                            |
 
 | Item     | Demo value                                                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------------- |
@@ -172,8 +172,8 @@ below is derived by the domain rules; nobody types one in.
 | Invite   | `https://<hostname>/invites/ardoise-demo-invite`, the free seat of `Bureau`                                   |
 | Expenses | seven, listed Group by Group above                                                                            |
 | Services | three: `Ménage`, `Gâteau`, `Repassage`                                                                        |
-| Paybacks | four: two partial, two landing exactly at zero                                                                |
-| Balances | Léa **+7,66 €**, Bob **−0,33 €**, Camille **−7,33 €**, Nino **0,00 €**, Mina **0,00 €**                       |
+| Paybacks | four: three partial, one landing exactly at zero                                                              |
+| Balances | Léa **+7,66 €**, Bob **−0,33 €**, Camille **−3,33 €**, Nino **−4,00 €**, Mina **0,00 €**                      |
 
 The per-Group Balances those totals sum, which is where the rules are visible:
 
@@ -182,7 +182,7 @@ The per-Group Balances those totals sum, which is where the rules are visible:
 | `Coloc`        | Léa **+6,66 €**, Bob **−3,33 €**, Camille **−3,33 €** |
 | `Week-end`     | Léa **0,00 €**, Bob **0,00 €**                        |
 | `Anniversaire` | Léa **+1,00 €**, Bob **+3,00 €**, Camille **−4,00 €** |
-| `Bureau`       | Camille **0,00 €**, Nino **0,00 €**                   |
+| `Bureau`       | Camille **+4,00 €**, Nino **−4,00 €**                 |
 
 `Mina` is a Member of no Group on purpose: she is the identity a visitor takes into
 the free seat of `Bureau`, so nobody has to register to play the Invite flow. A
@@ -205,7 +205,7 @@ The flow the dataset exists to verify:
    the Member who provided it or paid it.
 5. Click **Mina** in the panel, open `/invites/ardoise-demo-invite`, and press
    **Rejoindre le Groupe**: she takes the free seat of `Bureau` without
-   registering.
+   registering, and lands on a Slate where Nino still owes 4,00 € to Camille.
 6. Press **Réinitialiser la démo**: the four Groups come back with the same ids,
    the same Slate, and days counted from that press.
 

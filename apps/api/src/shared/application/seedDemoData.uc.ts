@@ -221,9 +221,10 @@ const DEMO_GROUPS: readonly DemoGroupSpec[] = [
         daysBefore: 9
       }
     ],
-    // The Group is settled, so a visitor who takes the free seat lands on a Slate
-    // where the only thing to read is what they write themselves.
-    paybacks: [{ debtor: 'nino', creditor: 'camille', amount: 1000, daysBefore: 7 }]
+    // A partial Payback: the Group is settled enough to leave a Balance to read, and
+    // Nino still owes the rest, so the free seat opens on a Slate with one rule left
+    // to play. The Payback landing exactly at zero is `Week-end`, and only there.
+    paybacks: [{ debtor: 'nino', creditor: 'camille', amount: 600, daysBefore: 7 }]
   }
 ]
 

@@ -121,6 +121,26 @@ describe('seedDemoData', () => {
     expect(balancesNamed(weekend)).toEqual({ Bob: 0, Léa: 0 })
   })
 
+  it('settles exactly one Group at zero, so the cap is shown once and partial Paybacks elsewhere', async () => {
+    const { deps } = await createTestSeed()
+    const outcome = await seedDemoData(deps)
+    if (!outcome.seeded) {
+      throw new Error('expected the seed to run')
+    }
+
+    const settled = outcome.groups
+      .filter(group => group.balances.every(balance => balance.amount === 0))
+      .map(group => group.name)
+    const bureau = groupNamed(outcome.groups, 'Bureau')
+
+    expect(settled).toEqual(['Week-end'])
+    expect(outcome.groups.flatMap(group => group.paybacks)).toHaveLength(4)
+    expect(
+      bureau.paybacks.map(payback => [nameOf(bureau, payback.debtorId), payback.amount])
+    ).toEqual([['Nino', 600]])
+    expect(balancesNamed(bureau)).toEqual({ Camille: 400, Nino: -400 })
+  })
+
   it('sets a Service beside an Expense of the same amount, and derives both', async () => {
     const { deps } = await createTestSeed()
     const outcome = await seedDemoData(deps)
