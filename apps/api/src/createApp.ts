@@ -15,12 +15,16 @@ import { prismaPaybackAdapter } from '~/paybacks/infrastructure'
 import { createPaybacksRoutes } from '~/paybacks/presentation'
 import { prismaUserAdapter } from '~/users/infrastructure'
 import { createUsersRoutes } from '~/users/presentation'
+import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { mapException, requireSession } from '~/shared/presentation'
 import { getSlate } from '~/groups/application'
 
 /** The deps the HTTP app and the demo seed both compose. */
-export const createApiDeps = (prisma: PrismaClient) => {
+export const createApiDeps = (
+  prisma: PrismaClient,
+  demoSettings: DemoSettings = defaultDemoSettings
+) => {
   const groups = prismaGroupAdapter(prisma)
   const expenses = prismaExpenseAdapter(prisma)
   const services = prismaServiceAdapter(prisma)
@@ -32,15 +36,23 @@ export const createApiDeps = (prisma: PrismaClient) => {
     services,
     paybacks,
     users,
-    view: getSlate(groups, expenses, services, paybacks)
+    view: getSlate(groups, expenses, services, paybacks),
+    demoSettings
   }
 }
 
+/**
+ * The whole app from its parameters. Demo mode, the Reset intervals and the
+ * clock arrive here and in `createAuthOptions` rather than being read from the
+ * environment deep inside, so testing demo mode is a matter of arguments: the
+ * entry point composes `createAuth(prisma, demoSettings)` and passes it here.
+ */
 export const createApp = (
   prisma: PrismaClient = createPrismaClient(),
-  auth: Auth = createAuth(prisma)
+  auth: Auth = createAuth(prisma),
+  demoSettings: DemoSettings = defaultDemoSettings
 ) => {
-  const { groups, expenses, services, paybacks, users, view } = createApiDeps(prisma)
+  const { groups, expenses, services, paybacks, users, view } = createApiDeps(prisma, demoSettings)
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .onError(mapException)
     .get('/ping', c => c.body(null, 200))
