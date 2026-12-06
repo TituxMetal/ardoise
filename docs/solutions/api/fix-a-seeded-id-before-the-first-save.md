@@ -19,15 +19,20 @@ looks right in the same process and comes back under a new id after the next Res
 Assign both fields on the aggregate, before its first save:
 
 ```ts
-const group = groupCreate(groupNameFrom(spec.name), memberOf(creator.id, creator.name))
+const group: Group = groupCreate(
+  groupNameFrom(spec.name),
+  memberOf(accounts[creator].id, accounts[creator].name),
+  true
+)
 group.id = spec.id
-group.inviteSecret = spec.inviteSecret
 await deps.groups.save(group)
-await deps.demo.markGroup(group.id)
+// ... the seats and the whole Slate ...
+await deps.groups.publishInviteSecret(group.id, spec.inviteSecret)
 ```
 
-This is exactly how the earlier seed fixed `ardoise-demo-invite`, one field at a time; the
-id was simply the field nobody needed to fix yet.
+The id is the field that has to sit on the aggregate before its first save. The Invite
+secret is the exception: the seed now publishes it **after** everything else, so a run that
+dies mid-write cannot leave a Group whose published link says the run finished — see [Make a seed's last write its completion signal](./make-a-seeds-last-write-its-completion-signal.md).
 
 Two things make it safe:
 

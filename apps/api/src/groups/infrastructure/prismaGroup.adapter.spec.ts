@@ -105,6 +105,22 @@ describe('prismaGroupAdapter', () => {
     expect(unknown).toBeNull()
   })
 
+  it('publishes the Invite secret of a Group that was created with another one', async () => {
+    const prisma = await createTestDb()
+    await seedUser(prisma, 'u-lea', 'Léa')
+    await seedUser(prisma, 'u-bob', 'Bob')
+    const adapter = prismaGroupAdapter(prisma)
+    await adapter.save(potes)
+
+    await adapter.publishInviteSecret('g1', 'ardoise-demo-coloc')
+
+    expect(await adapter.findByInviteSecret('ardoise-demo-coloc')).toEqual({
+      ...potes,
+      inviteSecret: 'ardoise-demo-coloc'
+    })
+    expect(await adapter.findByInviteSecret('secret-1')).toBeNull()
+  })
+
   it('adds only the new Member when saving an existing Group', async () => {
     const prisma = await createTestDb()
     await seedUser(prisma, 'u-lea', 'Léa')

@@ -24,6 +24,7 @@ const repository = (saved: Group[] = []): GroupRepository => ({
   findByInviteSecret: async () => saved[0] ?? null,
   rename: async () => undefined,
   leave: async () => undefined,
+  publishInviteSecret: async () => undefined,
   deleteDemo: async () => 0
 })
 

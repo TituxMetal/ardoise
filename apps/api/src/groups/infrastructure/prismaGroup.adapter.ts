@@ -71,6 +71,10 @@ export const prismaGroupAdapter = (prisma: PrismaClient): GroupRepository => ({
     await prisma.group.update({ where: { id }, data: { name } })
   },
 
+  async publishInviteSecret(id: string, secret: string) {
+    await prisma.group.update({ where: { id }, data: { inviteSecret: secret } })
+  },
+
   async leave(id: string, userId: string) {
     await prisma.$transaction([
       prisma.member.deleteMany({ where: { groupId: id, userId } }),

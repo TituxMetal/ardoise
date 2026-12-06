@@ -26,6 +26,7 @@ const repository = (found: Group | null, renamed: string[] = []): GroupRepositor
     renamed.push(`${id}:${name}`)
   },
   leave: async () => undefined,
+  publishInviteSecret: async () => undefined,
   deleteDemo: async () => 0
 })
 
