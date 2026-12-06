@@ -18,12 +18,7 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
   bun node_modules/.bin/prisma migrate deploy
 fi
 
-if [ "${SEED_DEMO_DATA:-false}" = "true" ]; then
-  echo "Seeding the demo dataset (SEED_DEMO_DATA=true)"
-  if ! bun src/seed/main.ts; then
-    echo "Demo dataset seeding failed; refusing to start." >&2
-    exit 1
-  fi
-fi
-
+# With DEMO_MODE=true the API seeds its own demo dataset on boot, after these
+# migrations and before it serves; a seed that fails takes the process down with
+# it, so the restart policy retries instead of serving a half-seeded demo.
 exec bun src/main.ts
