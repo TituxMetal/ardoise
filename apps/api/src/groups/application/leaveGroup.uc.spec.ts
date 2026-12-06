@@ -19,7 +19,8 @@ const repository = (
   rename: async () => undefined,
   leave: async (id, userId) => {
     calls.leave = [id, userId]
-  }
+  },
+  deleteDemo: async () => 0
 })
 
 describe('leaveGroup', () => {

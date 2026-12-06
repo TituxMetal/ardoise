@@ -9,4 +9,10 @@ export type GroupRepository = {
   rename: (id: string, name: string) => Promise<void>
   /** Atomically removes the Member seat, deleting the Group when it empties. */
   leave: (id: string, userId: string) => Promise<void>
+  /**
+   * Erases every Demo Group and lets the cascade take its Slate and its seats,
+   * including the seat of a real User who joined one. A Reset's whole delete set;
+   * the caller satisfies Demo-ness by construction, so no id is passed.
+   */
+  deleteDemo: () => Promise<number>
 }
