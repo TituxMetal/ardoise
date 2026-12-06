@@ -12,7 +12,9 @@ vi.mock('../api', () => ({
   }
 }))
 
-vi.mock('~features/demo', () => ({
+// The demo switch is the barrel's other export, so the mocked module keeps it.
+vi.mock('~features/demo', async importOriginal => ({
+  ...(await importOriginal<object>()),
   demoClient: { status: vi.fn(async () => null) }
 }))
 
@@ -31,7 +33,8 @@ const signInForm = () =>
 describe('SessionForms', () => {
   it('offers sign-in only, with no registration path, on a demo instance', async () => {
     const client = {
-      status: async () => ({ accounts: [], groups: [], lastResetAt: null })
+      status: async () => ({ accounts: [], groups: [], lastResetAt: null }),
+      switch: async () => {}
     }
 
     render(<SessionForms client={client} />)
@@ -39,6 +42,28 @@ describe('SessionForms', () => {
     expect(await screen.findByRole('heading', { name: 'Ouvrir une session' })).toBeTruthy()
     expect(screen.queryByRole('tab', { name: 'Inscription' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Créer un compte' })).toBeNull()
+  })
+
+  it('offers one click per Demo account to a visitor who has not signed in', async () => {
+    const switchTo = vi.fn(async () => {})
+    const client = {
+      status: async () => ({
+        accounts: [{ id: 'lea-demo', name: 'Léa', balance: 1000 }],
+        groups: [],
+        lastResetAt: null
+      }),
+      switch: switchTo
+    }
+    // The switch reloads the page it is on; spying keeps the test off the network.
+    const assign = vi.spyOn(window.location, 'assign')
+    const user = userEvent.setup()
+
+    render(<SessionForms client={client} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Devenir Léa' }))
+    expect(switchTo).toHaveBeenCalledExactlyOnceWith('lea-demo')
+    expect(assign).toHaveBeenCalled()
+    assign.mockRestore()
   })
 
   it('shows the sign-up form by default and offers the sign-in tab', () => {
