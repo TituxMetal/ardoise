@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Button } from '~ui'
-import { signedEuros } from '~/lib/amounts'
 import { Link } from '~/lib/router'
 import { demoClient } from '../api'
 import type { DemoClient, DemoStatus } from '../types'
+import { DemoSwitch } from './DemoSwitch'
 
 type Props = {
   /** The identity the open session carries, as the panel names it. */
@@ -60,16 +60,7 @@ export const DemoPanel = ({ name, client = demoClient }: Props) => {
       {open ? (
         <div className="mt-2 space-y-3">
           <p className="text-dim">Vous êtes {name}</p>
-          <ul className="space-y-1">
-            {status.accounts.map(account => (
-              <li key={account.id} className="flex items-center justify-between gap-2">
-                <span>{account.name}</span>
-                <span className={account.balance < 0 ? 'text-negative' : undefined}>
-                  {signedEuros(account.balance)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DemoSwitch accounts={status.accounts} client={client} />
           <ul className="space-y-1">
             {status.groups.map(group => (
               <li key={group.id}>

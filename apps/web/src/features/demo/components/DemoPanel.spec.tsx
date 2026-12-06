@@ -47,9 +47,24 @@ describe('DemoPanel', () => {
     expect(screen.getByText('Vous êtes Léa')).toBeTruthy()
   })
 
+  it('offers one click per Demo account, and the click switches', async () => {
+    const user = userEvent.setup()
+    const switchTo = vi.fn(api.demo.switch)
+    const assign = vi.spyOn(window.location, 'assign')
+    window.history.replaceState(null, '', '/groups/g-demo')
+    render(<DemoPanel name="Léa" client={{ ...api.demo, switch: switchTo }} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Devenir Bob' }))
+
+    expect(switchTo).toHaveBeenCalledExactlyOnceWith(expect.any(String))
+    expect(assign).toHaveBeenCalledWith('/groups/g-demo')
+    assign.mockRestore()
+    window.history.replaceState(null, '', '/')
+  })
+
   it('renders nothing on an instance whose demo flag is off', async () => {
     const normalApi = await createTestApi()
-    const client = { status: vi.fn(normalApi.demo.status) }
+    const client = { status: vi.fn(normalApi.demo.status), switch: vi.fn() }
 
     render(<DemoPanel name="Léa" client={client} />)
     await waitFor(() => expect(client.status).toHaveBeenCalled())

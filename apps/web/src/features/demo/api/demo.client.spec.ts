@@ -25,4 +25,15 @@ describe('demoClient', () => {
 
     await demoApi.close()
   })
+
+  it('switches to a Demo account and rejects an id the demo does not allow', async () => {
+    const demoApi = await createTestApi({ demoMode: true })
+    const status = await demoApi.demo.status()
+    const bob = status?.accounts.find(account => account.name === 'Bob')
+
+    await expect(demoApi.demo.switch(bob?.id ?? '')).resolves.toBeUndefined()
+    await expect(demoApi.demo.switch('no-such-user')).rejects.toThrow('Introuvable')
+
+    await demoApi.close()
+  })
 })

@@ -6,7 +6,7 @@ import { createApiDeps, createApp } from 'api/createApp'
 import { defaultDemoSettings } from 'api/demo/domain'
 import { seedDemoData } from 'api/shared/application'
 import { createPrismaClient } from 'api/shared/infrastructure'
-import type { Auth, SessionUser } from 'api/shared/application'
+import type { Auth, AuthSignIn, SessionUser } from 'api/shared/application'
 import { createDemoClient, type DemoClient } from '~features/demo'
 import { createExpensesClient, type ExpensesClient } from '~features/expenses'
 import { createGroupsClient, type GroupsClient } from '~features/groups'
@@ -20,12 +20,16 @@ export const testUsers = {
   camille: { id: 'camille', name: 'Camille' }
 } satisfies Record<string, SessionUser>
 
-const stubAuth = (users: Record<string, SessionUser>): Auth => ({
+const stubAuth = (users: Record<string, SessionUser>): Auth & AuthSignIn => ({
   handler: () => Promise.resolve(new Response('stubbed auth', { status: 404 })),
   getSessionUser: async headers => {
     const userId = headers.get('x-test-user')
     return userId ? (users[userId] ?? null) : null
-  }
+  },
+  // The harness has no cookie jar and no credential rows, so this models the
+  // relay rather than performing one: the switch's request is observed, and the
+  // cookie it would store is what the caller then reads as `x-test-user`.
+  signIn: async ({ email }) => [`x-test-user=${email.slice(0, email.indexOf('@'))}; Path=/`]
 })
 
 // vitest runs from the repo root; import.meta.url is not a file URL under happy-dom
