@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '~ui'
+import { DemoPanel } from '~features/demo'
 import { authClient } from '~features/session'
 import { Link, type Route } from '~/lib/router'
 
@@ -132,6 +133,7 @@ export const AppLayout = ({ session, currentRoute, children }: Props) => {
           ))}
         </nav>
       </div>
+      <DemoPanel name={session.name} />
     </div>
   )
 }

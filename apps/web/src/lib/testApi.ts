@@ -2,9 +2,12 @@ import { createClient } from '@libsql/client'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createApp } from 'api/createApp'
+import { createApiDeps, createApp } from 'api/createApp'
+import { defaultDemoSettings } from 'api/demo/domain'
+import { seedDemoData } from 'api/shared/application'
 import { createPrismaClient } from 'api/shared/infrastructure'
 import type { Auth, SessionUser } from 'api/shared/application'
+import { createDemoClient, type DemoClient } from '~features/demo'
 import { createExpensesClient, type ExpensesClient } from '~features/expenses'
 import { createGroupsClient, type GroupsClient } from '~features/groups'
 import { createPaybacksClient, type PaybacksClient } from '~features/paybacks'
@@ -44,6 +47,7 @@ const seedUsers = async (prisma: ReturnType<typeof createPrismaClient>) => {
 
 export type TestApi = {
   app: ReturnType<typeof createApp>
+  demo: DemoClient
   groups: (user: SessionUser) => GroupsClient
   expenses: (user: SessionUser) => ExpensesClient
   services: (user: SessionUser) => ServicesClient
@@ -52,7 +56,12 @@ export type TestApi = {
   close: () => Promise<void>
 }
 
-export const createTestApi = async (): Promise<TestApi> => {
+export type TestApiOptions = {
+  /** Mounts the app with `DEMO_MODE` on and seeds the real demo dataset. */
+  demoMode?: boolean
+}
+
+export const createTestApi = async (options: TestApiOptions = {}): Promise<TestApi> => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-web-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
@@ -60,9 +69,23 @@ export const createTestApi = async (): Promise<TestApi> => {
   sqlite.close()
 
   const prisma = createPrismaClient(url)
+  const demoSettings = { ...defaultDemoSettings, demoMode: options.demoMode ?? false }
+  if (demoSettings.demoMode) {
+    // The demo seed only runs on an empty user table, so it goes first: a demo
+    // instance boots seeded, and the harness reproduces that rather than writing
+    // the dataset by hand.
+    await seedDemoData({
+      ...createApiDeps(prisma, demoSettings),
+      signUp: async ({ email, name }) => {
+        const id = crypto.randomUUID()
+        await prisma.user.create({ data: { id, email, name } })
+        return { id, name }
+      }
+    })
+  }
   await seedUsers(prisma)
 
-  const app = createApp(prisma, stubAuth(testUsers))
+  const app = createApp(prisma, stubAuth(testUsers), demoSettings)
   const close = async () => {
     await prisma.$disconnect()
     rmSync(dir, { recursive: true, force: true })
@@ -75,6 +98,7 @@ export const createTestApi = async (): Promise<TestApi> => {
   return {
     app,
     close,
+    demo: createDemoClient({ baseUrl: '', fetch: asUser(testUsers.lea) }),
     groups: user => createGroupsClient({ baseUrl: '', fetch: asUser(user) }),
     expenses: user => createExpensesClient({ baseUrl: '', fetch: asUser(user) }),
     services: user => createServicesClient({ baseUrl: '', fetch: asUser(user) }),

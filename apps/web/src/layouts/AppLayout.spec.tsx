@@ -11,6 +11,10 @@ vi.mock('~features/session/api', () => ({
   }
 }))
 
+vi.mock('~features/demo', () => ({
+  DemoPanel: ({ name }: { name: string }) => <p>Panneau démo de {name}</p>
+}))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -33,6 +37,7 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: 'Profil' })).toBeNull()
     expect(screen.queryByText('Session ouverte :')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Fermer la session' })).toBeNull()
+    expect(screen.queryByText(/Panneau démo/)).toBeNull()
   })
 
   it('wraps the auth card in the public shell for a signed-out visitor on a non-public route', () => {
@@ -76,6 +81,16 @@ describe('AppLayout', () => {
 
     expect(screen.getAllByText('Session ouverte : Léa')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Fermer la session' })).toHaveLength(2)
+  })
+
+  it('mounts the demo panel in the authenticated shell', () => {
+    render(
+      <AppLayout session={{ name: 'Léa' }} currentRoute="groups">
+        <p>Contenu</p>
+      </AppLayout>
+    )
+
+    expect(screen.getByText('Panneau démo de Léa')).toBeTruthy()
   })
 
   it('marks À propos as the current destination on the About page', () => {
@@ -133,6 +148,7 @@ describe('AppLayout', () => {
     expect(screen.getByText('Contenu')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Navigation principale' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Fermer la session' })).toBeNull()
+    expect(screen.queryByText(/Panneau démo/)).toBeNull()
   })
 
   it('closes the session when the Member asks to', async () => {
