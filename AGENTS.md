@@ -68,14 +68,14 @@ stack (see `docs/deployment.md`).
 
 Before a task is called done, these pass:
 
-| What                  | Command                                                                |
-| --------------------- | ---------------------------------------------------------------------- |
-| Install               | `vp install`                                                           |
-| Lint / types / format | `vp check`                                                             |
-| Tests                 | `vp test`                                                              |
-| Spec coverage         | `vp run --no-cache check:spec-coverage --all`                          |
-| End-to-end            | `vp run test:e2e` (needs the Chromium install and a migrated database) |
-| Build                 | `vp run -r build`                                                      |
+| What                  | Command                                                                      |
+| --------------------- | ---------------------------------------------------------------------------- |
+| Install               | `vp install`                                                                 |
+| Lint / types / format | `vp check`                                                                   |
+| Tests                 | `vp test`                                                                    |
+| Spec coverage         | `vp run --no-cache check:spec-coverage --all`                                |
+| End-to-end            | `vp run test:e2e` (needs the Chromium install; it migrates its own database) |
+| Build                 | `vp run -r build`                                                            |
 
 `vp run ready` chains check, test and build. The same gates run in CI
 (`.github/workflows/ci.yml`). An agent that cannot run them **says so**. It does not

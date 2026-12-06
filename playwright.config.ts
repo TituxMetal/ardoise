@@ -25,7 +25,12 @@ export default defineConfig({
     // and a clean clone needs no step of its own. Nothing holds the file at that point.
     command: `bun e2e/prepareDatabase.ts && vp dev --port ${webPort}`,
     cwd: 'apps/web',
-    url: webOrigin,
+    // Readiness is this process's own banner, not an HTTP answer on the port. A `url` check
+    // is satisfied by *any* server that came up there first: a second suite starting while
+    // this one boots would adopt the first one's server, API and database and pass against
+    // them. Only our own stdout can prove the server is ours, and if it dies first,
+    // Playwright fails instead of waiting out the timeout.
+    wait: { stdout: new RegExp(`http://localhost:${webPort}/`) },
     // Never a server the suite did not start: reuse would put the run back on `dev.db`.
     reuseExistingServer: false,
     // `env` replaces the environment, so `process.env` rides along: without PATH and the
