@@ -44,9 +44,11 @@ test.describe('demo instance', () => {
     await expect(page).toHaveURL(new RegExp(`${demoGroupPath}$`))
     await expect(page.getByRole('heading', { name: 'Coloc' })).toBeVisible()
 
-    // 3. A switch from a deep link lands back on the exact same page.
+    // 3. A switch from a deep link lands back on the exact same page, query string
+    // included: the URL is carried over whole, not rebuilt from the route.
+    await page.goto(`${demoGroupPath}?onglet=depenses`)
     await page.getByRole('button', { name: 'Devenir Bob' }).click()
-    await expect(page).toHaveURL(new RegExp(`${demoGroupPath}$`))
+    await expect(page).toHaveURL(new RegExp(`${demoGroupPath}\\?onglet=depenses$`))
     await expect(page.getByRole('complementary', { name: 'Démo' })).toContainText('Vous êtes Bob')
 
     // 4. Write into the demo, the way a visitor learns by breaking it. The panel
@@ -62,9 +64,10 @@ test.describe('demo instance', () => {
     await page.reload()
     await expect(page.getByText('Entrer dans la démo')).toBeVisible()
 
-    // 6. The same link opens the same Group, and the write is gone.
+    // 6. The same link opens the same Group - query string and all - and the write is
+    // gone: the URL a visitor was on is the URL they come back to.
     await page.getByRole('button', { name: 'Devenir Léa' }).click()
-    await expect(page).toHaveURL(new RegExp(`${demoGroupPath}$`))
+    await expect(page).toHaveURL(new RegExp(`${demoGroupPath}\\?onglet=depenses$`))
     await expect(page.getByRole('heading', { name: 'Coloc' })).toBeVisible()
     await expect(page.getByText('Courses', { exact: true })).toBeVisible()
     await expect(page.getByText('Tacos', { exact: true })).toHaveCount(0)
