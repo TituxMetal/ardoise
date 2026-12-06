@@ -43,3 +43,5 @@ playwright-report
 # SQLite
 *.db
 *.db-journal
+# The end-to-end suite's own database, its journal and its write-ahead log
+apps/api/prisma/e2e.db*

@@ -25,8 +25,9 @@ vp test                                       # unit and component specs
 vp run --no-cache check:spec-coverage --all   # every source file has its mirror spec
 ```
 
-`vp run test:e2e` runs the Playwright suite; it needs the Chromium install
-(`vp exec playwright install chromium`) and a migrated database. `vp run ready`
+`vp run test:e2e` runs the Playwright suite on its own database, ports and API — it
+creates and migrates `apps/api/prisma/e2e.db` itself and never touches `dev.db`. It
+needs only the Chromium install (`vp exec playwright install chromium`). `vp run ready`
 chains check, test and build.
 
 ## Deployment

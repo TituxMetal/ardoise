@@ -1,4 +1,12 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
+
+// The suite owns its ports and its database: a developer's `vp dev`, on :1337 and :3000
+// with `dev.db`, keeps running beside it. Tests must never write into real state.
+const webPort = 1338
+const apiPort = 3001
+const webOrigin = `http://localhost:${webPort}`
+const databaseUrl = `file:${fileURLToPath(new URL('apps/api/prisma/e2e.db', import.meta.url))}`
 
 export default defineConfig({
   testDir: 'apps/web/e2e',
@@ -8,15 +16,27 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:1337',
+    baseURL: webOrigin,
     trace: 'on-first-retry'
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'vp dev',
+    // The database is prepared first, in the same shell: it exists before the API opens it,
+    // and a clean clone needs no step of its own. Nothing holds the file at that point.
+    command: `bun e2e/prepareDatabase.ts && vp dev --port ${webPort}`,
     cwd: 'apps/web',
-    url: 'http://localhost:1337',
-    reuseExistingServer: !process.env.CI,
+    url: webOrigin,
+    // Never a server the suite did not start: reuse would put the run back on `dev.db`.
+    reuseExistingServer: false,
+    // `env` replaces the environment, so `process.env` rides along: without PATH and the
+    // rest the server cannot start.
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      API_PORT: String(apiPort),
+      BETTER_AUTH_URL: `http://localhost:${apiPort}`,
+      WEB_ORIGIN: webOrigin
+    },
     timeout: 120_000
   }
 })

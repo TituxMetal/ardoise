@@ -98,7 +98,7 @@ Four layers, all kept:
 1. **Domain** — pure functions.
 2. **HTTP** — in-process Hono, session cookie, the API contract.
 3. **React Testing Library** — component behaviour against the real API in-process (`hc<AppType>('', { fetch: app.request.bind(app) })`), no fake client.
-4. **Playwright** — real browser + real API. This is the layer that catches an API 4xx shown as a browser 500. Specs live in `apps/web/e2e/` and run via `vp run test:e2e` (boots web + API through the web start plugin).
+4. **Playwright** — real browser + real API. This is the layer that catches an API 4xx shown as a browser 500. Specs live in `apps/web/e2e/` and run via `vp run test:e2e`, which migrates `apps/api/prisma/e2e.db` and boots web + API on their own ports (`1338`, `3001`) through the web start plugin.
 
 Arrange / Act / Assert separated by a blank line. Specs use `describe` / `it`; no `test(` remains. No browser suite as the _only_ contract: HTTP stays.
 

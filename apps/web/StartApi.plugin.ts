@@ -2,7 +2,8 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite-plus'
 
-export const startApi = (): Plugin => {
+/** Boots the API beside the dev server, on the port the proxy forwards `/api` to. */
+export const startApi = (port: string): Plugin => {
   let child: ChildProcess | undefined
 
   return {
@@ -13,7 +14,7 @@ export const startApi = (): Plugin => {
       child = spawn('bun', ['--watch', 'src/main.ts'], {
         cwd: apiRoot,
         stdio: 'inherit',
-        env: { ...process.env, PORT: '3000' }
+        env: { ...process.env, PORT: port }
       })
 
       const stop = () => {
