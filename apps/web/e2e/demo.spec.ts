@@ -20,6 +20,14 @@ test.describe('demo instance', () => {
     const context = await browser.newContext({ baseURL: origin })
     const page = await context.newPage()
 
+    // 0. The landing page advertises the one door that opens: sign-in.
+    await page.goto('/')
+    await expect(
+      page.getByRole('heading', { name: 'Une ardoise partagée pour les comptes d’un Groupe' })
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Entrer dans la démo' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Créer un compte' })).toHaveCount(0)
+
     await page.goto('/session')
     // Registration is closed on a demo instance: the card offers the switch instead.
     await expect(page.getByText('Entrer dans la démo')).toBeVisible()

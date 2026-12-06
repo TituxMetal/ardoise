@@ -1,26 +1,35 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { createTestApi, type TestApi } from '~/lib/testApi'
 import { AboutPage } from './AboutPage'
 
 afterEach(cleanup)
 
+let api: TestApi
+beforeEach(async () => {
+  api = await createTestApi()
+})
+afterEach(async () => {
+  await api.close()
+})
+
 describe('AboutPage', () => {
   it('introduces the page in French', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(screen.getByRole('heading', { name: 'À propos d’Ardoise' })).toBeTruthy()
   })
 
   it('states that balances derive from what members record, never typed in', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(screen.getByText(/Aucun Solde n’est saisi à la main/)).toBeTruthy()
     expect(screen.getByText(/les Soldes découlent de ce que les membres enregistrent/)).toBeTruthy()
   })
 
   it('renders one anchored lexicon entry per domain term', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     const anchors = [
       ['groupe', 'Groupe'],
@@ -39,7 +48,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Groupe with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(screen.getByRole('heading', { name: 'Groupe' }).closest('article')!.textContent).toMatch(
       /réunit des personnes autour d’une seule ardoise/
@@ -49,7 +58,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Dépense with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(
       screen.getByRole('heading', { name: 'Dépense' }).closest('article')!.textContent
@@ -59,7 +68,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Service with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(
       screen.getByRole('heading', { name: 'Service' }).closest('article')!.textContent
@@ -69,7 +78,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Règlement with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(
       screen.getByRole('heading', { name: 'Règlement' }).closest('article')!.textContent
@@ -79,7 +88,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Solde with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(screen.getByRole('heading', { name: 'Solde' }).closest('article')!.textContent).toMatch(
       /sa position nette dans le Groupe/
@@ -89,7 +98,7 @@ describe('AboutPage', () => {
   })
 
   it('defines Invitation with a concrete example mirroring the app copy', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(
       screen.getByRole('heading', { name: 'Invitation' }).closest('article')!.textContent
@@ -98,7 +107,7 @@ describe('AboutPage', () => {
   })
 
   it('states the honest boundaries', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     expect(screen.getByRole('heading', { name: 'Ce qu’Ardoise ne fait pas' })).toBeTruthy()
     expect(screen.getByText(/Les Groupes sont des pièces fermées/)).toBeTruthy()
@@ -108,15 +117,30 @@ describe('AboutPage', () => {
   })
 
   it('offers free registration to a signed-out visitor', () => {
-    render(<AboutPage />)
+    render(<AboutPage client={api.demo} />)
 
     const cta = screen.getByRole('link', { name: 'Créer un compte' })
     expect(cta.getAttribute('href')).toBe('/session')
     expect(screen.getByText(/gratuit : aucune invitation n’est nécessaire/)).toBeTruthy()
   })
 
+  it('offers sign-in only on a demo instance, so the closed door is not advertised', async () => {
+    const demoApi = await createTestApi({ demoMode: true })
+
+    render(<AboutPage client={demoApi.demo} />)
+
+    expect(
+      (await screen.findByRole('link', { name: 'Entrer dans la démo' })).getAttribute('href')
+    ).toBe('/session')
+    expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull()
+    expect(screen.queryByText(/gratuit : aucune invitation n’est nécessaire/)).toBeNull()
+    expect(screen.getByText(/l’inscription est fermée/)).toBeTruthy()
+
+    await demoApi.close()
+  })
+
   it('does not push registration at a Member', () => {
-    render(<AboutPage session={{ name: 'Léa' }} />)
+    render(<AboutPage session={{ name: 'Léa' }} client={api.demo} />)
 
     expect(screen.getByRole('heading', { name: 'À propos d’Ardoise' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull()
