@@ -74,5 +74,6 @@ file and delete another — in the worst case `dev.db` (the exact value in
 
 - `playwright.config.ts` — ports, database URL, `reuseExistingServer: false`.
 - `apps/web/e2e/prepareDatabase.ts` — the reset, the migrations, the port refusal.
-- `apps/web/portCheck.ts` — "is something answering there?", shared.
+- `apps/web/src/lib/isPortTaken.ts` and `e2eDatabase.ts` — the guard and the reset, with
+  specs: moving the guard after the delete fails one.
 - `docs/architecture.md` (`## Tests`) — the layer it belongs to.
