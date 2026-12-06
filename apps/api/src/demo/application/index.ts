@@ -1,3 +1,4 @@
+export { demoSwitch, type DemoSwitchDeps } from './demoSwitch.uc'
 export {
   demoSeedOnBoot,
   type DemoSeedOnBootDeps,
