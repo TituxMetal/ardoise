@@ -268,4 +268,37 @@ describe('seedDemoData', () => {
 
     expect(await prisma.group.count()).toBe(0)
   })
+
+  it('reads a run that died inside its last Group as half-seeded, not as done', async () => {
+    const { prisma, deps } = await createTestSeed()
+    await seedDemoData(deps)
+    // A boot killed inside the last Group: its row exists, its Slate and its
+    // published Invite secret do not. The row it shares with a finished run is
+    // why the row could not be the completion signal.
+    await prisma.payback.deleteMany({ where: { groupId: 'demo-4-bureau' } })
+    await prisma.expense.deleteMany({ where: { groupId: 'demo-4-bureau' } })
+    await prisma.service.deleteMany({ where: { groupId: 'demo-4-bureau' } })
+    await prisma.group.update({
+      where: { id: 'demo-4-bureau' },
+      data: { inviteSecret: 'minted-by-groupCreate' }
+    })
+
+    await expect(seedDemoData(deps)).rejects.toThrow(
+      /half-seeded: lea@ardoise\.test exists without the demo Groups/
+    )
+  })
+
+  it('still calls a dataset complete when a visitor has since emptied one of its Groups', async () => {
+    const { prisma, deps } = await createTestSeed()
+    await seedDemoData(deps)
+    // The demo invites vandalism: a visitor may delete what a Demo Group holds.
+    // That is not a half-written run, and a boot must not refuse to start over it.
+    await prisma.expense.deleteMany({ where: { groupId: 'demo-4-bureau' } })
+    await prisma.payback.deleteMany({ where: { groupId: 'demo-4-bureau' } })
+
+    const outcome = await seedDemoData(deps)
+
+    expect(outcome).toEqual({ seeded: false })
+    expect(await prisma.group.count()).toBe(4)
+  })
 })

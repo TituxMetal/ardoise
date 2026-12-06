@@ -11,6 +11,13 @@ export type GroupRepository = {
   findByInviteSecret: (secret: string) => Promise<Group | null>
   /** Renames the Group; the caller checked membership and the domain rule. */
   rename: (id: string, name: string) => Promise<void>
+  /**
+   * Sets the Group's Invite secret. The demo seed is the only caller: it publishes
+   * a Group's door last, once the whole Slate is written, which is what makes the
+   * secrets the dataset defines its completion signal. Nothing in the product
+   * changes a secret afterwards.
+   */
+  publishInviteSecret: (id: string, secret: string) => Promise<void>
   /** Atomically removes the Member seat, deleting the Group when it empties. */
   leave: (id: string, userId: string) => Promise<void>
   /**

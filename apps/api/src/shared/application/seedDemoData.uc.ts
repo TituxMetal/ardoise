@@ -46,8 +46,7 @@ export const DEMO_PASSWORD = 'ardoise-demo'
 
 /**
  * The Invite secret of the Group with the free seat. It is published in
- * `docs/deployment.md` so a visitor can play the Invite flow live; the seed uses
- * it as the mark of a dataset already written.
+ * `docs/deployment.md` so a visitor can play the Invite flow live.
  */
 export const DEMO_INVITE_SECRET = 'ardoise-demo-invite'
 
@@ -266,9 +265,15 @@ export const createDemoAccounts = async (deps: DemoSeedDeps): Promise<DemoAccoun
  * Expense and Service parts and the Balances derive from the domain rules.
  *
  * `groupCreate` mints a random id and a random Invite secret, and the adapter
- * persists both only when it creates the Group, so the fixed ones have to sit on
- * the aggregate before its first save. That is what makes `/groups/<id>` and the
- * Invite link survive a Reset.
+ * persists both only when it creates the Group, so the fixed id has to sit on the
+ * aggregate before its first save. That is what makes `/groups/<id>` and the Invite
+ * link survive a Reset.
+ *
+ * The published Invite secret is the one write that comes last, after the whole
+ * Slate: a Group is joinable by its published link only once it is complete, so the
+ * secret cannot outlive a run that dies mid-write, and the dataset's own secrets
+ * become its completion signal. A visitor cannot set one back, so no vandalism
+ * reads as a half-written run.
  */
 const writeGroup = async (
   deps: DemoDatasetDeps,
@@ -287,14 +292,15 @@ const writeGroup = async (
     true
   )
   group.id = spec.id
-  group.inviteSecret = spec.inviteSecret
   await deps.groups.save(group)
 
+  // The seats are taken through the secret the aggregate minted, since the
+  // published one does not exist yet.
   for (const other of others) {
     await joinGroup(deps.groups, deps.view)(
       accounts[other].id,
       accounts[other].name,
-      spec.inviteSecret
+      group.inviteSecret
     )
   }
 
@@ -333,6 +339,8 @@ const writeGroup = async (
     })
   }
 
+  await deps.groups.publishInviteSecret(group.id, spec.inviteSecret)
+
   return await deps.view(accounts[creator].id, group.id)
 }
 
@@ -354,19 +362,41 @@ export const writeDemoDataset = async (
 }
 
 /**
+ * Whether the dataset this module defines is already on disk. `writeGroup` publishes
+ * each Group's Invite secret after that Group's last row, so the answer is yes only
+ * once every Group is written whole — a run that died inside a Group leaves the
+ * secret `groupCreate` minted, and one that died between two Groups leaves the ones
+ * after it unpublished.
+ *
+ * It is deliberately not a row count. A visitor may delete the Expenses, Services
+ * and Paybacks of a Demo Group — the demo is meant to be cheap to vandalise — and a
+ * count would call the instance half-seeded on its next boot and take it down. No
+ * route changes an Invite secret, so this probe reads vandalism as a finished run
+ * and a half-write as a half-write.
+ */
+const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
+  for (const spec of DEMO_GROUPS) {
+    if (!(await deps.groups.findByInviteSecret(spec.inviteSecret))) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
  * Seeds the demo dataset through the application's own use cases over the Prisma
  * adapters. Inert beside real data: it seeds only an empty user table, and the
  * second call on a seeded database changes nothing.
  *
  * A run is not atomic, so a boot that dies partway leaves half a dataset behind.
  * The user table is then no longer empty, which would make every later boot skip
- * silently and serve a permanently half-seeded stack: the free-seat Group is read
- * as a finished run, and a demo account without it refuses to start instead of
- * reporting success.
+ * silently and serve a permanently half-seeded stack. `datasetIsWritten` is what
+ * tells the two apart: a run that stopped before its last Group throws instead of
+ * reporting success, and points the operator at the runbook.
  */
 export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutcome> => {
   if ((await deps.users.count()) > 0) {
-    if (await deps.groups.findByInviteSecret(DEMO_INVITE_SECRET)) {
+    if (await datasetIsWritten(deps)) {
       return { seeded: false }
     }
     if (await deps.users.hasEmail(FIRST_ACCOUNT.email)) {

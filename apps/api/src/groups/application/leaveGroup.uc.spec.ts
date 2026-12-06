@@ -20,6 +20,7 @@ const repository = (
   leave: async (id, userId) => {
     calls.leave = [id, userId]
   },
+  publishInviteSecret: async () => undefined,
   deleteDemo: async () => 0
 })
 
