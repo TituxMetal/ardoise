@@ -11,7 +11,12 @@ vi.mock('~features/session/api', () => ({
   }
 }))
 
-vi.mock('~features/demo', () => ({
+// The panel is the barrel's one export this shell renders, and the spec stubs it;
+// `demoClient` is stubbed too, so a surface that grows a demo read here cannot reach
+// the network behind a mock that only covers `DemoPanel`.
+vi.mock('~features/demo', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  demoClient: { status: async () => null },
   DemoPanel: ({ name }: { name: string }) => <p>Panneau démo de {name}</p>
 }))
 
