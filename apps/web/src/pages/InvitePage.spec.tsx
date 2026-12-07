@@ -40,7 +40,9 @@ describe('InvitePage', () => {
     expect(await screen.findByRole('heading', { name: 'Invitation' })).toBeTruthy()
     expect(screen.getByText('Potes de Bob')).toBeTruthy()
     expect(screen.getByText('1 membre')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: 'Connexion' })).toBeTruthy()
+    // The card below waits for `/demo/status` before it offers a tab, so the tab is
+    // awaited: it arrives one answer after the Invite does.
+    expect(await screen.findByRole('tab', { name: 'Connexion' })).toBeTruthy()
   })
 
   it('joins the Group and arrives at the joined Group route', async () => {
@@ -117,7 +119,7 @@ describe('InvitePage', () => {
     expect(explanation.textContent).toContain('jamais d’une saisie à la main')
     const about = screen.getByRole('link', { name: 'À propos' })
     expect(about.getAttribute('href')).toBe('/about')
-    const signUpWall = screen.getByRole('tab', { name: 'Connexion' })
+    const signUpWall = await screen.findByRole('tab', { name: 'Connexion' })
     expect(
       explanation.compareDocumentPosition(signUpWall) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
