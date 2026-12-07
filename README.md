@@ -8,10 +8,14 @@ Prerequisites: Bun 1.3.14 (`devEngines.packageManager` downloads it) and the Vit
 CLI, which provides `vp`.
 
 ```bash
-vp install                            # the workspace, plus the generated Prisma client
-cd apps/api && vp run prisma:migrate  # creates or updates the local SQLite database
-cd ../.. && vp dev
+vp install   # the workspace, plus the generated Prisma client
+vp dev
 ```
+
+`vp dev` applies the migrations the branch ships to the database the API is about to
+open — the one `DATABASE_URL` names, or `apps/api/prisma/dev.db` by default — before it
+starts the API. A branch that adds a migration therefore needs no second command: pull,
+`vp dev`, done.
 
 `vp dev` boots the web app (Vite, http://localhost:1337) and the API (Hono, http://localhost:3000). The web app proxies `/api` to the API.
 
@@ -51,23 +55,32 @@ variable does it: `DEMO_MODE` set to the literal `true`, read by the API alone.
 
 ### Run one locally
 
-```bash
-DEMO_MODE=true vp dev
-```
-
-`vp dev` boots the web app and the API, and `apps/web/StartApi.plugin.ts` starts that
-API child with `{ ...process.env }`, so the flag reaches it without a second place to
-set it. `apps/api/.env` works too — bun loads it when the API starts in `apps/api` — and
-is the easier path if you keep the flag on for a while:
+Put two lines in `apps/api/.env` — that is where the API reads its configuration —
+and run the dev server:
 
 ```bash
 # apps/api/.env
 DEMO_MODE="true"
+DATABASE_URL="file:./prisma/demo.db"
 ```
 
-The seed runs only on an empty `user` table. A `dev.db` that already holds your own
-account shows the panel but no Demo account; delete the database, or seed the dataset
-by hand with `cd apps/api && DEMO_MODE=true bun run seed:demo`.
+```bash
+vp dev
+```
+
+Nothing goes on the command line, and no second step: `vp dev` migrates the database
+`DATABASE_URL` names (creating `prisma/demo.db` on the first run) before it starts the
+API. The flag reaches the API child through `apps/web/StartApi.plugin.ts`, which spawns
+it with `{ ...process.env }`, and Bun reads `apps/api/.env` because the child runs there.
+
+Give the demo its own database file. The seed only fills an **empty** `user` table, on
+purpose: a demo instance never touches a real User's data. Pointed at your own `dev.db`,
+the panel appears with nothing to click and says so; pointed at a fresh file, it seeds
+five Demo accounts and four Groups on the first boot.
+
+An exported variable works too, and beats `.env`:
+`DEMO_MODE=true vp dev`. Two dev servers at once need their own ports, since both the
+web app and the API use fixed ones: `API_PORT=3100 WEB_ORIGIN=http://localhost:1440 vp dev --port 1440`.
 
 Only the API reads the flag: the web app renders the panel from `/demo/status` and
 knows nothing about demo mode otherwise.
