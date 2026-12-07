@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { demoClient } from '../api'
 import type { DemoClient, DemoStatus } from '../types'
 
 /**
@@ -40,8 +39,14 @@ export type DemoStatusRead = {
  * shows something in demo mode — the panel, the sign-in card, the landing and the
  * About page — derives it from this answer, so a `404` reaching one of them reaches
  * them all: one signal, one place.
+ *
+ * The client is required, and that is the point: the singleton lives only in each
+ * surface's defaulted prop, which a spec reaches by mocking the `~features/demo`
+ * barrel. A default here would be a second copy of it, imported from `../api`, that
+ * no barrel mock can replace — a spec would then read the real `/demo/status` over
+ * the network while its mock sat unused.
  */
-export const useDemoStatus = (client: DemoClient = demoClient): DemoStatusRead => {
+export const useDemoStatus = (client: DemoClient): DemoStatusRead => {
   const [read, setRead] = useState<DemoRead>({ kind: 'pending' })
 
   useEffect(() => {
