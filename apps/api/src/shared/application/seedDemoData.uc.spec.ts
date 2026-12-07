@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
-import { joinGroup, type GroupDto } from '~/groups/application'
+import { createGroup, joinGroup, type GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { seedDemoData } from './seedDemoData.uc'
 
@@ -256,16 +256,20 @@ describe('seedDemoData', () => {
     expect(await prisma.group.count()).toBe(0)
   })
 
-  it('refuses a half-seeded database instead of skipping it', async () => {
+  it('boots when the accounts are there and every Demo Group was deleted', async () => {
     const { prisma, deps } = await createTestSeed()
-    await prisma.user.create({
-      data: { id: 'half', name: 'Léa', email: 'lea@ardoise.test' }
-    })
+    await seedDemoData(deps)
+    // The worst a visitor can do: delete all four Groups. The accounts it does not
+    // own survive, so the user table stays non-empty and no Group row is left to be
+    // finished. Reading that as an interrupted seed would refuse every later boot,
+    // and the Reset is the only door out of it — so the boot wins, and the Reset
+    // writes the four Groups back.
+    await prisma.group.deleteMany({})
 
-    await expect(seedDemoData(deps)).rejects.toThrow(
-      /half-seeded: lea@ardoise\.test exists without the demo Groups/
-    )
+    const outcome = await seedDemoData(deps)
 
+    expect(outcome).toEqual({ seeded: false })
+    expect(await prisma.user.count()).toBe(5)
     expect(await prisma.group.count()).toBe(0)
   })
 
@@ -280,6 +284,54 @@ describe('seedDemoData', () => {
     await prisma.service.deleteMany({ where: { groupId: 'demo-4-bureau' } })
     await prisma.group.update({
       where: { id: 'demo-4-bureau' },
+      data: { inviteSecret: 'minted-by-groupCreate' }
+    })
+
+    await expect(seedDemoData(deps)).rejects.toThrow(
+      /half-seeded: lea@ardoise\.test exists without the demo Groups/
+    )
+  })
+
+  it('boots as complete when a visitor has deleted a whole Demo Group', async () => {
+    const { prisma, deps } = await createTestSeed()
+    await seedDemoData(deps)
+    // The last seat leaving deletes the Group, and its fixed Invite secret with it.
+    // A boot that read that absence as an interrupted seed would take the instance
+    // down, with the Reset that repairs it unreachable.
+    await prisma.group.delete({ where: { id: 'demo-4-bureau' } })
+
+    const outcome = await seedDemoData(deps)
+
+    expect(outcome).toEqual({ seeded: false })
+    expect(await prisma.group.count()).toBe(3)
+  })
+
+  it('never mistakes a Group a visitor created for one of the dataset', async () => {
+    const { prisma, deps } = await createTestSeed()
+    await seedDemoData(deps)
+    await prisma.group.delete({ where: { id: 'demo-4-bureau' } })
+    // A Demo account may open Groups of its own: a random id and a random secret,
+    // neither of which the dataset knows about.
+    const minaId = await idOf(prisma, 'mina@ardoise.test')
+    const created = await createGroup(deps.groups, deps.view, async () => true)(
+      minaId,
+      'Mina',
+      'Bricolage'
+    )
+    // The probe must still read the dataset as written.
+    const outcome = await seedDemoData(deps)
+
+    expect(created.id).not.toBe('demo-4-bureau')
+    expect(outcome).toEqual({ seeded: false })
+  })
+
+  it('reads a Group row that never got its published secret as half-written', async () => {
+    const { prisma, deps } = await createTestSeed()
+    await seedDemoData(deps)
+    // A Group row without its published secret: the secret is the last write, so
+    // the run died inside that Group whatever its Slate looks like.
+    await prisma.group.update({
+      where: { id: 'demo-1-coloc' },
       data: { inviteSecret: 'minted-by-groupCreate' }
     })
 

@@ -260,10 +260,14 @@ Two shapes of stack, two ways to be rid of them:
   then redeploy.
 
 The seed writes its rows one use case at a time, so a boot killed partway through
-leaves half a dataset. The next boot then refuses to serve it: the API logs
-`The demo dataset is half-seeded: …`, exits non-zero, and the restart policy retries
-it. Delete the demo accounts as above — the half-run may not have reached the Groups
-yet, so the `user` delete is the load-bearing one — and boot again.
+leaves half a dataset. When the run died inside a Group, that Group's row exists
+without its published Invite secret, and the next boot refuses to serve it: the API
+logs `The demo dataset is half-seeded: …`, exits non-zero, and the restart policy
+retries it. Delete the demo accounts as above and boot again.
+
+A run killed before it wrote a single Group leaves only the accounts, which is the
+state a visitor reaches by deleting all four Groups through the API. The API boots
+either way, and the Reset writes the Groups back.
 
 ## Update
 
