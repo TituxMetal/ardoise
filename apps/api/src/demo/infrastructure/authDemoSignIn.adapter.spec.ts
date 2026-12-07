@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { defaultDemoSettings } from '../domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { authDemoSignIn } from './authDemoSignIn.adapter'
@@ -43,9 +43,18 @@ describe('authDemoSignIn', () => {
   it('fails loudly when the auth surface refuses the password', async () => {
     const { auth } = await createTestAuth()
     const signIn = authDemoSignIn(auth)
+    // better-auth's own logger warns "Invalid password" on the console here, and that
+    // warning is the behaviour under test rather than a defect: muting it for this one
+    // call keeps a green run quiet without touching how the app logs. The assertion
+    // below is the observable evidence, not the log line.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
-    await expect(signIn('lea@ardoise.test', 'moved-by-a-visitor')).rejects.toThrow(
-      'The Reset could not sign a Demo account back in'
-    )
+    try {
+      await expect(signIn('lea@ardoise.test', 'moved-by-a-visitor')).rejects.toThrow(
+        'The Reset could not sign a Demo account back in'
+      )
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
