@@ -32,6 +32,12 @@ const Harness = ({ client }: { client: DemoClient }) => {
   return <DemoReset lastResetAt={status.lastResetAt} onReset={setStatus} client={client} />
 }
 
+// A press erases the demo Groups, replays the dataset, clears the demo sessions and
+// proves the restored password with one real sign-in, so its answer is not a tick of
+// the event loop: under a full suite it can take a second or more. The reads below
+// wait for it, and this ceiling is what says how long a write may take.
+const resetRoundTrip = { timeout: 5000 }
+
 describe('DemoReset', () => {
   it('warns, before the button is pressed, that a Reset erases every Demo Group', async () => {
     render(<Harness client={api.demo} />)
@@ -49,7 +55,9 @@ describe('DemoReset', () => {
 
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
 
-    expect(await screen.findByText(/Dernière réinitialisation : à l’instant/)).toBeTruthy()
+    expect(
+      await screen.findByText(/Dernière réinitialisation : à l’instant/, undefined, resetRoundTrip)
+    ).toBeTruthy()
   })
 
   it('says when to retry when a second press arrives before the button’s interval', async () => {
@@ -57,11 +65,14 @@ describe('DemoReset', () => {
     render(<Harness client={api.demo} />)
     await screen.findByRole('button', { name: 'Réinitialiser la démo' })
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
-    await screen.findByText(/Dernière réinitialisation/)
+    await screen.findByText(/Dernière réinitialisation/, undefined, resetRoundTrip)
 
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
 
-    await waitFor(() => expect(screen.getByText(/La démo vient d’être réinitialisée/)).toBeTruthy())
+    await waitFor(
+      () => expect(screen.getByText(/La démo vient d’être réinitialisée/)).toBeTruthy(),
+      resetRoundTrip
+    )
     expect(screen.getByText(/Réessayez à /)).toBeTruthy()
   })
 })
