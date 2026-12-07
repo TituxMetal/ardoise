@@ -72,8 +72,11 @@ What makes it work:
 
 ## What it does not do
 
-It does not repair a half-written run: the boot still throws and the operator still deletes
-the demo accounts or the volume, because a partial dataset is not something to keep serving.
-It also does not make the write atomic. The interval between the last row and the published
+It does not repair a half-written run where a Group row survives: the boot still throws and
+the operator still deletes the demo accounts or the volume, because a partial dataset is not
+something to keep serving. A run that died before writing any Group leaves accounts and no
+rows at all, which is indistinguishable from a visitor deleting all four Groups; the boot
+treats that as erased, serves no demo Group, and the Reset writes them back. It also does not
+make the write atomic. The interval between the last row and the published
 secret is still a window — it is just the narrowest one, and the only one whose failure is
 visible.

@@ -271,9 +271,8 @@ export const createDemoAccounts = async (deps: DemoSeedDeps): Promise<DemoAccoun
  *
  * The published Invite secret is the one write that comes last, after the whole
  * Slate: a Group is joinable by its published link only once it is complete, so the
- * secret cannot outlive a run that dies mid-write, and the dataset's own secrets
- * become its completion signal. A visitor cannot set one back, so no vandalism
- * reads as a half-written run.
+ * secret cannot outlive a run that dies mid-write, and the dataset's own secret
+ * becomes that Group's completion signal.
  */
 const writeGroup = async (
   deps: DemoDatasetDeps,
@@ -363,19 +362,32 @@ export const writeDemoDataset = async (
 
 /**
  * Whether the dataset this module defines is already on disk. `writeGroup` publishes
- * each Group's Invite secret after that Group's last row, so the answer is yes only
- * once every Group is written whole — a run that died inside a Group leaves the
- * secret `groupCreate` minted, and one that died between two Groups leaves the ones
- * after it unpublished.
+ * each Group's Invite secret after that Group's last row, so a Group's own secret is
+ * how that Group says it is whole. Two absences look alike and are not:
+ *
+ * - a Group row for one of the dataset's ids **without** its published secret was
+ *   interrupted mid-write: the secret is the last write, so the row survived a run
+ *   that died inside it;
+ * - no Group row at all is a Group a visitor removed. Leaving the last seat deletes
+ *   the Group through the normal route, and its fixed secret goes with it. Reading
+ *   that as an interrupted seed would take the instance down on the next boot, with
+ *   the Reset that repairs it unreachable — the exact permanence this feature
+ *   exists to remove. So the row, not the secret, decides whether a Group is there
+ *   to be finished.
  *
  * It is deliberately not a row count. A visitor may delete the Expenses, Services
  * and Paybacks of a Demo Group — the demo is meant to be cheap to vandalise — and a
- * count would call the instance half-seeded on its next boot and take it down. No
- * route changes an Invite secret, so this probe reads vandalism as a finished run
- * and a half-write as a half-write.
+ * count would call the instance half-seeded on its next boot. A Group a Demo account
+ * creates through the API has a random id and a random secret, so it never matches
+ * one of the dataset's ids and is never mistaken for one either.
  */
 const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
   for (const spec of DEMO_GROUPS) {
+    if (!(await deps.groups.findById(spec.id))) {
+      // Deleted by a visitor: nothing is left to be half-written, and the Reset
+      // writes it back.
+      continue
+    }
     if (!(await deps.groups.findByInviteSecret(spec.inviteSecret))) {
       return false
     }
