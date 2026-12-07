@@ -38,6 +38,18 @@ export const DemoSwitch = ({ accounts, client = demoClient }: Props) => {
     }
   }
 
+  // A demo instance whose user table was not empty at boot seeds nothing, so the
+  // status answers with no Demo account and this surface would render a heading and
+  // an empty promise. Say what happened instead of offering nothing to click.
+  if (accounts.length === 0) {
+    return (
+      <p className="text-dim">
+        Aucun compte de démonstration sur cette instance : le jeu de données n’a pas été créé, parce
+        que la table des utilisateurs n’était pas vide au démarrage.
+      </p>
+    )
+  }
+
   return (
     <div className="space-y-1">
       <ul className="space-y-1">

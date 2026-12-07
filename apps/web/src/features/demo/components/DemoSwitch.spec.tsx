@@ -72,4 +72,11 @@ describe('DemoSwitch', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Introuvable')
     expect(assign).not.toHaveBeenCalled()
   })
+
+  it('says the dataset was never seeded instead of offering nothing to click', () => {
+    render(<DemoSwitch accounts={[]} client={api.demo} />)
+
+    expect(screen.getByText(/Aucun compte de démonstration sur cette instance/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Devenir/ })).toBeNull()
+  })
 })
