@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
 import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
-import { demoSeedOnBoot } from '~/demo/application'
+import { demoSeedOnBoot } from '../application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 
 const createDemoInstance = async (demoSettings: DemoSettings) => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-demo-sessions-'))

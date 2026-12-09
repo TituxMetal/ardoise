@@ -1,1 +1,1 @@
-export { createDemoClient, demoClient } from './demo.client'
+export { createDemoClient, demoClient, demoUnavailable } from './demo.client'

@@ -20,8 +20,37 @@ export type DemoRoutesDeps = DemoStatusDeps & DemoSwitchDeps
  */
 const ALLOWED_FETCH_SITES = [undefined, 'same-origin', 'same-site']
 
-const isForeignSite = (c: Context): boolean =>
-  !ALLOWED_FETCH_SITES.includes(c.req.header('sec-fetch-site'))
+/** The host an absolute `Origin` header names, or `null` when it does not parse. */
+const hostOf = (origin: string): string | null => {
+  try {
+    return new URL(origin).host
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Two signals, because browsers do not all send the same one. `Sec-Fetch-Site` is the
+ * cheap one and the accurate one, but an older browser or a stripped header answers
+ * nothing; `Origin` is what a cross-site `POST` always carries, and comparing its host to
+ * the one the browser asked for catches a page of another site in those browsers too.
+ * That host arrives as `x-forwarded-host`, set by the web server that proxies `/api`, and
+ * falls back to `Host` in a deployment that talks to the API directly. A request with
+ * neither header is not a page: the end-to-end suite and `curl` reach it unchanged.
+ */
+const isForeignSite = (c: Context): boolean => {
+  if (!ALLOWED_FETCH_SITES.includes(c.req.header('sec-fetch-site'))) {
+    return true
+  }
+  const origin = c.req.header('origin')
+  if (origin === undefined) {
+    return false
+  }
+  // The host the browser asked for. The web server proxies `/api`, so `Host` is the
+  // API's own name by the time it arrives; `x-forwarded-host` is the public one.
+  const host = c.req.header('x-forwarded-host') ?? c.req.header('host') ?? new URL(c.req.url).host
+  return hostOf(origin) !== host
+}
 
 /**
  * The demo surface, and the one signal the web reads: outside demo mode every
@@ -35,8 +64,9 @@ const isForeignSite = (c: Context): boolean =>
  * before anything else runs: `POST /demo/sessions` mints a session without passing
  * better-auth's CSRF middleware, so the origin is what keeps a third-party page from
  * choosing which identity a visitor's browser stores. And a demo whose last Reset
- * threw answers `503` instead of a dataset nobody can enter — the rest of the API
- * keeps working, since the lazy Reset confines its failure here.
+ * threw answers `503` on the two routes that would hand out its dataset — the rest of
+ * the API keeps working, since the lazy Reset confines its failure here, and the
+ * Reset's own route stays open so the button can try again once the cause is gone.
  */
 export const createDemoRoutes = (
   deps: DemoRoutesDeps,
@@ -45,11 +75,25 @@ export const createDemoRoutes = (
 ) => {
   const status = demoStatus(deps)
 
+  const refuseWhenBroken = async (
+    c: Context,
+    next: () => Promise<void>
+  ): Promise<Response | void> => {
+    if (gate.failure() === null) {
+      return next()
+    }
+    return c.json(
+      {
+        statusCode: 503,
+        code: 'DEMO_RESET_FAILED',
+        message: 'La démo ne peut pas être restaurée pour le moment.'
+      },
+      503
+    )
+  }
+
   return new Hono<{ Variables: { userId: string; userName: string } }>()
     .use('*', async (c, next) => {
-      if (!demoSettings.demoMode) {
-        return c.notFound()
-      }
       if (isForeignSite(c)) {
         return c.json(
           {
@@ -60,18 +104,13 @@ export const createDemoRoutes = (
           403
         )
       }
-      if (gate.failure() !== null) {
-        return c.json(
-          {
-            statusCode: 503,
-            code: 'DEMO_RESET_FAILED',
-            message: 'La démo ne peut pas être restaurée pour le moment.'
-          },
-          503
-        )
+      if (!demoSettings.demoMode) {
+        return c.notFound()
       }
       await next()
     })
+    .use('/status', refuseWhenBroken)
+    .use('/sessions', refuseWhenBroken)
     .get('/status', async c => {
       // The instant of the last Reset lives in memory beside the Reset's mutex, so
       // the status and the button always agree on how fresh the demo is.

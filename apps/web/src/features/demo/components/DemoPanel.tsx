@@ -23,8 +23,21 @@ type Props = {
 export const DemoPanel = ({ session, client = demoClient }: Props) => {
   // The panel renders from a status alone, so it stays away while the read is in
   // flight and on an instance that answers with no demo: `status` is that intersection.
-  const { status } = useDemoStatus(client)
+  const { status, read } = useDemoStatus(client)
   const [open, setOpen] = useState(true)
+
+  if (read.kind === 'unavailable') {
+    return (
+      <aside
+        aria-label="Démo"
+        className="fixed bottom-20 right-4 z-30 w-72 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg md:bottom-4"
+      >
+        <p className="text-dim">
+          La démo ne peut pas être restaurée pour le moment. Le reste d’Ardoise fonctionne.
+        </p>
+      </aside>
+    )
+  }
 
   if (status === null) {
     return null

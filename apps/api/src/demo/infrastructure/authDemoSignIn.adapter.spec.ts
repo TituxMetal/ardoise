@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { defaultDemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 import { authDemoSignIn } from './authDemoSignIn.adapter'
 
 const createTestAuth = async () => {

@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
 import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
-import { demoSeedOnBoot } from '~/demo/application'
+import { demoSeedOnBoot } from '../application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 
 type Prisma = Awaited<ReturnType<typeof createDemoInstance>>['prisma']
 
@@ -90,6 +90,40 @@ describe('POST /demo/sessions', () => {
     expect(response.headers.getSetCookie()).toEqual([])
   })
 
+  it('refuses a foreign Origin when the browser states no Sec-Fetch-Site', async () => {
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+
+    // An older browser, or a header a proxy stripped: the origin is the only signal left.
+    const response = await app.request('/demo/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+      body: JSON.stringify({ userId: ids.lea })
+    })
+
+    expect(response.status).toBe(403)
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it('accepts a same-origin Origin, which is what the panel sends', async () => {
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+
+    const response = await app.request('/demo/sessions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://ardoise.test',
+        'x-forwarded-host': 'ardoise.test'
+      },
+      body: JSON.stringify({ userId: ids.lea })
+    })
+
+    expect(response.status).toBe(204)
+  })
+
   it('lets the panel switch from the page it is on', async () => {
     const { app, prisma, deps } = await createDemoInstance(demoMode)
     await demoSeedOnBoot({ ...deps, demoMode: true })
@@ -128,6 +162,27 @@ describe('a demo whose Reset throws', () => {
       code: 'DEMO_RESET_FAILED',
       message: 'La démo ne peut pas être restaurée pour le moment.'
     })
+  })
+
+  it('lets the Reset button try again instead of answering it 503', async () => {
+    const clock = { now: new Date('2026-12-06T10:00:00.000Z') }
+    const failing: DemoSettings = {
+      ...demoMode,
+      resetTtlMs: 60 * 60 * 1000,
+      now: () => clock.now
+    }
+    const { app, prisma } = await createDemoInstance(failing)
+    await prisma.user.create({
+      data: { id: 'real-lea', email: 'lea@ardoise.test', name: 'Léa' }
+    })
+    clock.now = new Date('2026-12-06T12:00:00.000Z')
+    await app.request('/ping')
+
+    // The panel's button is the one way out of a broken demo: it must reach the Reset,
+    // which fails again on the same cause rather than being refused by the guard.
+    const press = await app.request('/demo/reset', { method: 'POST' })
+
+    expect(press.status).toBe(500)
   })
 
   it('tries once per TTL rather than once per request', async () => {

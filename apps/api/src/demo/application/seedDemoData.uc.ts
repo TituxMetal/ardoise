@@ -58,7 +58,7 @@ export type DemoAccounts = Record<DemoMember, { id: string; name: string }>
  * input. `mina` is deliberately a Member of no Group: she is the identity a visitor
  * takes into the free seat of `Bureau`.
  */
-export const demoAccounts = [
+export const demoAccountSpecs = [
   { key: 'lea', email: 'lea@ardoise.test', name: 'Léa' },
   { key: 'bob', email: 'bob@ardoise.test', name: 'Bob' },
   { key: 'camille', email: 'camille@ardoise.test', name: 'Camille' },
@@ -67,36 +67,29 @@ export const demoAccounts = [
 ] as const
 
 /** The dataset's vocabulary of identities, read off the list that writes them. */
-export type DemoMember = (typeof demoAccounts)[number]['key']
-
-/** Whether a table built key by key really holds one entry per Demo account. */
-const writesEveryAccount = (
-  accounts: Record<string, { id: string; name: string }>
-): accounts is DemoAccounts => demoAccounts.every(account => accounts[account.key] !== undefined)
+export type DemoMember = (typeof demoAccountSpecs)[number]['key']
 
 /**
- * One entry per key of the list above, and never a partial table: the seed and the
- * Reset fill the record from the same list they iterate, so a sixth account is a
- * compile error at the writer instead of a hole that throws in the middle of a run.
+ * One entry per key of the list above, and never a partial table: both callers fill the
+ * record from the list they iterate, so a sixth account cannot leave a hole to throw at
+ * mid-run. The one cast is the seam between a record built key by key and the tuple of
+ * keys TypeScript read off that same list; there is no second declaration left to drift.
  */
 export const demoAccountsFrom = async (
-  write: (account: (typeof demoAccounts)[number]) => Promise<{ id: string; name: string }>
+  write: (account: (typeof demoAccountSpecs)[number]) => Promise<{ id: string; name: string }>
 ): Promise<DemoAccounts> => {
   const accounts: Record<string, { id: string; name: string }> = {}
-  for (const account of demoAccounts) {
+  for (const account of demoAccountSpecs) {
     accounts[account.key] = await write(account)
   }
-  if (!writesEveryAccount(accounts)) {
-    throw new Error(`the demo dataset names an account it never wrote: ${demoAccounts.length}`)
-  }
-  return accounts
+  return accounts as DemoAccounts
 }
 
 /**
  * The first account the seed writes, and so the mark of a seed that began: finding it
  * without the demo Groups is what tells a half-run apart from an empty table.
  */
-const FIRST_ACCOUNT = demoAccounts[0]
+const FIRST_ACCOUNT = demoAccountSpecs[0]
 
 type DemoExpense = {
   label: string

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
-import { demoSeedOnBoot } from '~/demo/application'
+import { demoSeedOnBoot } from '../application'
 import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 
 const NOW = new Date('2026-12-06T10:00:00.000Z')
 const HOUR = 60 * 60 * 1000

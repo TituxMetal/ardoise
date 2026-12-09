@@ -5,28 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { createPrismaClient } from '~/shared/infrastructure'
-import { migrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 import { prismaUserAdapter } from './prismaUser.adapter'
 
 const createTestDb = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-user-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(
-    migrationsSql(
-      '20260815130000_session_user',
-      '20260815190000_groupe_membre',
-      '20260816042947_invitation_secret',
-      '20260816052720_depense',
-      '20260816061030_service',
-      '20260816070637_reglement',
-      '20260816153023_rename_to_glossary',
-      '20260817000000_expense_columns',
-      '20260818000000_invite_secret',
-      '20260818010000_group_id',
-      '20261206171512_demo_flags'
-    )
-  )
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
   return createPrismaClient(url)
 }

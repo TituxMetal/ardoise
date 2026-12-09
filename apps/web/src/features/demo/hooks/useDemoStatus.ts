@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { demoUnavailable } from '../api'
 import type { DemoClient, DemoRead, DemoStatusRead } from '../types'
 
 /**
@@ -25,11 +26,13 @@ export const useDemoStatus = (client: DemoClient): DemoStatusRead => {
           setRead(next === null ? { kind: 'not-demo' } : { kind: 'demo', status: next })
         }
       })
-      .catch(() => {
+      .catch(error => {
         // A read that never answered is not a `404`: it says nothing about the
-        // instance, so it must not be read as "no demo here" either.
+        // instance, so it must not be read as "no demo here" either. A demo whose own
+        // Reset threw is the exception — it answered, and what it said is that it has
+        // no dataset to serve, which is not a reason to offer a registration it refuses.
         if (!disposed) {
-          setRead({ kind: 'failed' })
+          setRead(demoUnavailable(error) ? { kind: 'unavailable' } : { kind: 'failed' })
         }
       })
     return () => {

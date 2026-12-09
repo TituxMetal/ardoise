@@ -35,17 +35,21 @@ apps/api/src/
     presentation/     Hono routes
   shared/
     domain/           amount, part, balance, demo settings, domain errors
-    application/      capacity ports (auth), the demo seed
+    application/      capacity ports (auth)
     infrastructure/   prisma client, auth adapter
     presentation/     shared middleware, error filter
+    test/             the fixtures and the migration replay specs share
   seed/               the demo dataset entry
 ```
 
 `demo` is the sixth vocabulary, under `/demo/*`: it reads the demo flags of Users and
 Groups, the switch, the Reset and the panel's status. It sits beside the others
-rather than inside `shared/`, because it owns routes and rules of its own; what it
-shares with the rest — the settings the app and the auth options are built from, the
-dataset writers — lives in `shared/` instead, so `shared/` never imports `demo/`.
+rather than inside `shared/`, because it owns routes and rules of its own — and the
+dataset writers are part of it, not of `shared/`: they build demo Groups through demo
+accounts, so they speak demo vocabulary. What it does share stays in `shared/`: the
+settings the app and the auth options are built from. `shared/` therefore imports
+`demo/` never, and `demo/` imports `shared/` through its alias barrel like any other
+vocabulary.
 
 No `class`. No `function` keyword. A use case is `export const createPayback = (deps) => async (input) => { … }` — never `{ execute() }`.
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
 import { defaultDemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 import { demoSeedOnBoot, type DemoSeedOnBootDeps } from './demoSeedOnBoot.uc'
 
 // The seed composes the auth adapter the boot composes, demo mode included: its

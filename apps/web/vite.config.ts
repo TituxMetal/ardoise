@@ -17,6 +17,13 @@ export default defineConfig({
       '/api': {
         target: `http://localhost:${apiPort}`,
         changeOrigin: true,
+        // `changeOrigin` rewrites `Host` to the API's own name, so the host the browser
+        // asked for travels the way the production proxy sends it, in `x-forwarded-host`:
+        // the API's origin guard compares the browser's `Origin` against it.
+        configure: proxy =>
+          proxy.on('proxyReq', (request, incoming) => {
+            request.setHeader('x-forwarded-host', incoming.headers.host ?? '')
+          }),
         rewrite: path => path.replace(/^\/api/, '')
       }
     }

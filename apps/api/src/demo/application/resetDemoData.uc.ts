@@ -1,6 +1,6 @@
 import {
   createDemoAccount,
-  demoAccounts,
+  demoAccountSpecs,
   demoAccountsFrom,
   DEMO_PASSWORD,
   writeDemoDataset,
@@ -62,7 +62,7 @@ export const resetDemoData =
 
     await deps.credentials.deleteDemoSessions()
 
-    await deps.signIn(demoAccounts[0].email, DEMO_PASSWORD)
+    await deps.signIn(demoAccountSpecs[0].email, DEMO_PASSWORD)
 
     // The probe is a real session, and nothing keeps it: a Reset is a server action,
     // nobody is signed in by it. Deleting the demo sessions again leaves behind no
