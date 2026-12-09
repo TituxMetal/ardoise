@@ -101,8 +101,11 @@ to remember.
 
 - **The demo dataset.** On boot, after `prisma migrate deploy` and before the API
   serves, the container seeds the fixed dataset below while the `user` table is
-  empty. A second boot changes nothing, and a stack that already holds real Users
-  never gets a known-password account.
+  empty. A second boot changes nothing, and this boot seed creates no account on a
+  stack that already holds real Users: it refuses a populated `user` table rather
+  than writing known-password identities into it. That promise covers the boot seed
+  and nothing else — the gesture that does add them is described in
+  [Turning the demo on for a volume that already holds data](#turning-the-demo-on-for-a-volume-that-already-holds-data).
 - **A closed credential surface.** `POST /auth/sign-up/email` and
   `POST /auth/change-password` answer `404`. Registration would fill the database
   with strangers, and the demo password is published, so anyone could move it and
@@ -128,11 +131,15 @@ Two ways forward, both deliberate:
 
 - **Keep the real Users** — the demo and the real app on one instance. Seed the
   dataset through the panel's own **Réinitialiser la démo**: it creates the five Demo
-  accounts beside the real ones, and it is the one path the boot seed cannot take.
-  Know what you are taking on: those five accounts carry the published password on a
-  stack that holds real Users, and a Reset erases every Demo Group including rows a
-  real User wrote into one. This is the behaviour the code has today, not an
-  endorsement of it. Check the seeding took:
+  accounts beside the real ones. Pressing it is the deliberate act, and the only one
+  that creates them here. The boot seed refuses a populated `user` table and the
+  button does not, because the two do not carry the same consent: the boot fires with
+  nobody in front of the screen, while the button is pressed by someone who has just
+  read the panel's sentence naming what a Reset erases. That difference is why one
+  refuses and the other does not — a decision, not an oversight. Know what you are
+  taking on: those five accounts carry the published password on a stack that holds
+  real Users, and a Reset erases every Demo Group including rows a real User wrote
+  into one. Check the seeding took:
 
   ```sql
   SELECT count(*) FILTER (WHERE "isDemo") AS demo, count(*) AS total FROM "user";
@@ -154,15 +161,22 @@ that is not a whole positive number.
 ### The Reset
 
 A demo instance repairs itself. The panel carries **Réinitialiser la démo**, the age
-of the last Reset, and the sentence saying what a Reset erases; the visitor is told
-before pressing it, not after.
+of the last Reset, and the sentence naming what a Reset erases and who it signs out;
+the visitor is told before pressing it, not after.
+
+From a visitor's side, a Reset is a sign-out before it is a repair. Every demo
+visitor is signed out by it, the one who pressed included: their session is gone by
+the time the answer comes back, so an open tab is left showing a Slate that no longer
+exists, and the panel reloads into the sign-in card rather than a page that cannot
+answer. The sign-out is part of what a Reset is, not a side effect of the order it
+does things in.
 
 - **What it restores.** Every Demo account's name and the published password, then
   the dataset exactly as it was seeded, written through the application's own use
   cases so the Balances re-derive. It ends with one real server-side sign-in, so a
   Reset that cannot restore the published password fails loudly instead of serving a
-  demo nobody can enter; the session that sign-in opens is deleted straight after,
-  so a Reset leaves no session behind.
+  demo nobody can enter; that sign-in is the only session a Reset opens, and it is
+  signed out straight after, along with every demo visitor's.
 - **What it erases.** Every Demo Group and everything hanging off it, by cascade —
   including rows a real User wrote into one, and that User's seat there. The demo is a
   property of the container, not of the contents.
@@ -260,8 +274,10 @@ panel disappears, and the app is the one it was before the flag was ever set.
 
 Press **Réinitialiser la démo** once first, while the flag is still on. The Reset
 erases every Demo Group and everything hanging off them — including rows a real User
-wrote into one, and that User's seat there — and then writes the seeded dataset back,
-so what a visitor left behind is gone before the instance becomes a normal one.
+wrote into one, and that User's seat there — and then writes the seeded dataset back.
+It also signs every demo visitor out, the one who pressed included, so that what a
+visitor left behind, and the session that would still show it, are both gone before
+the instance becomes a normal one.
 
 What a Reset does not do is remove the demo identities. Turning the flag off leaves
 two things behind: the five accounts, with the password published above, and the four
