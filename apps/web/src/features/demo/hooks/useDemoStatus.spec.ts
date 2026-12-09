@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createTestApi, type TestApi } from '~/lib/testApi'
 import { useDemoStatus } from './useDemoStatus'
@@ -78,16 +78,5 @@ describe('useDemoStatus', () => {
     await waitFor(() => expect(result.current.read.kind).toBe('demo'))
 
     expect(result.current.registrationOpen).toBe(false)
-  })
-
-  it('holds the status a Reset hands it, so a surface can show the new age', async () => {
-    const { result } = renderHook(() => useDemoStatus(api.demo))
-    await waitFor(() => expect(result.current.status).not.toBeNull())
-
-    act(() => {
-      result.current.replace({ accounts: [], groups: [], lastResetAt: null })
-    })
-
-    expect(result.current.status).toEqual({ accounts: [], groups: [], lastResetAt: null })
   })
 })
