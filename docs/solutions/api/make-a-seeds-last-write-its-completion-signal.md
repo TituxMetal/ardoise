@@ -35,9 +35,14 @@ await deps.groups.publishInviteSecret(group.id, spec.inviteSecret)
 ```
 
 ```ts
-// The seed's probe: every secret the dataset defines, or the run did not finish.
+// The seed's probe: every Group the dataset defines is either gone or whole.
 const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
   for (const spec of DEMO_GROUPS) {
+    if (!(await deps.groups.findById(spec.id))) {
+      // Deleted by a visitor: nothing is left to be half-written, and the Reset
+      // writes it back.
+      continue
+    }
     if (!(await deps.groups.findByInviteSecret(spec.inviteSecret))) {
       return false
     }
@@ -45,6 +50,11 @@ const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
   return true
 }
 ```
+
+The missing-row case is not an oversight: the row's absence is indistinguishable from a
+visitor who deleted the Group, and treating it as "unfinished" would take a populated
+demo down on the next boot. `seedDemoData.uc.spec.ts` covers all three cases — a Group
+gone, a Group half-written, a whole dataset.
 
 What makes it work:
 

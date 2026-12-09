@@ -67,9 +67,12 @@ Consequences:
   so a visitor cannot keep the demo empty by hammering it. There is no scheduler.
 - **Demo days are relative to the last reset**, not fixed, so the demo never looks stale;
   the moment is injected into the use case rather than read from a clock inside it.
-- **Configuration is a parameter, read once.** `DEMO_MODE`, the two intervals and the
-  clock are arguments of the app and the auth options; `process.env` is read in `main.ts`
-  only. Otherwise testing demo mode means mutating the environment and neighbouring test
+- **The demo's configuration is a parameter, read once.** `DEMO_MODE`, the two intervals
+  and the clock are arguments of the app and the auth options, and the API's entry point
+  is the one place that turns the environment into them. Other settings are read where
+  they are used (`prisma.client.ts`, `auth.adapter.ts`, `seed/main.ts` read
+  `process.env` too); what this rule forbids is a demo flag read deep inside a use case,
+  because then testing demo mode means mutating the environment and neighbouring test
   files inherit the mutation.
 - **`DEMO_MODE` absorbs `SEED_DEMO_DATA`.** One flag, one code path: `seedDemoData`
   becomes the "user table is empty" case of the reset, with the boot and the button as its

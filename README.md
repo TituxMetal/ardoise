@@ -50,8 +50,10 @@ variable does it: `DEMO_MODE` set to the literal `true`, read by the API alone.
 - **Closed doors.** `POST /auth/sign-up/email` and `POST /auth/change-password` answer
   `404`: the password is published, so anyone could move it and shut the demo's own door.
 - **The panel.** A floating box naming who the visitor is, each Demo account's
-  Balance and the four Groups; a normal instance answers `404` on its status route and
-  renders nothing.
+  Balance, and the Groups that identity holds a seat in — Léa sees three, Camille three
+  others, and Mina none until she takes the free seat of `Bureau`. A Group a visitor
+  cannot open is not offered, so no link leads to "Groupe introuvable". A normal
+  instance answers `404` on its status route and renders nothing.
 
 ### Run one locally
 
