@@ -18,9 +18,12 @@ const retryTime = (retryAt: string) =>
  * state of the wait, and the sentence naming the blast radius before anyone presses
  * it. A Reset erases every Demo Group, so a row a real User wrote into one goes with
  * it, and so does their seat there; it also deletes every demo session, so every
- * visitor of the demo is signed out, the one who pressed included. The panel says
- * both plainly rather than surprising someone on another person's behalf, or letting
- * a tab that goes quiet read as a bug.
+ * visitor who came in through a Demo account is signed out, the one who pressed
+ * included. A real User's own session survives — the Reset deletes the sessions of
+ * Demo accounts only — and the sentence says so, because on a shared volume the
+ * person pressing is often that real User. The panel says all of it plainly rather
+ * than surprising someone on another person's behalf, or letting a tab that goes
+ * quiet read as a bug.
  */
 export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
   const [pressing, setPressing] = useState(false)
@@ -38,9 +41,10 @@ export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
         return
       }
       setRefusal(null)
-      // The Reset deleted every demo session, this visitor's included, so the shell on
-      // screen is a signed-in page over a session that no longer exists. Re-reading the
-      // page is what turns that into the sign-in card instead of a Slate nobody can open.
+      // The Reset deleted every demo session, a visitor who came in through a Demo
+      // account included, so the shell on screen is a signed-in page over a session
+      // that no longer exists for them. Re-reading the page is what turns that into
+      // the sign-in card instead of a Slate nobody can open.
       window.location.reload()
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'Réinitialisation impossible')
@@ -54,7 +58,8 @@ export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
       <p className="text-dim">
         Réinitialiser efface tous les Groupes de démo, y compris les lignes qu’un vrai Utilisateur y
         a écrites, et sa place dans ce Groupe. Il ferme aussi toutes les sessions de démo, y compris
-        celle de la personne qui appuie.
+        celle de la personne qui appuie si elle est entrée par un compte de démo, et laisse intacte
+        celle d’un vrai Utilisateur.
       </p>
       <p className="text-dim">
         {age === null

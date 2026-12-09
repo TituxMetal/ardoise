@@ -57,15 +57,19 @@ describe('DemoReset', () => {
     const warning = await screen.findByText(/efface tous les Groupes de démo/)
 
     expect(warning.textContent).toContain('ferme aussi toutes les sessions de démo')
-    // The presser is a demo visitor too: the sentence must not read as someone else's
-    // problem, since their own tab is the one that lands back on the sign-in card.
-    expect(warning.textContent).toContain('y compris celle de la personne qui appuie')
+    // A visitor who came in through a Demo account is the one whose tab lands back on
+    // the sign-in card, so the sentence must not read as someone else's problem.
+    expect(warning.textContent).toContain('celle de la personne qui appuie si elle est entrée')
+    // On a shared volume the person pressing is often a real User, whose own session a
+    // Reset never touches: the sentence must not tell them otherwise.
+    expect(warning.textContent).toContain('laisse intacte celle d’un vrai Utilisateur')
   })
 
   it('reloads the page after a successful Reset, because the session it held is gone', async () => {
     const user = userEvent.setup()
-    // A Reset deletes every demo session, the presser's included: reloading is what
-    // replaces a shell painted as signed in with the sign-in card.
+    // A Reset deletes every demo session, so a visitor who came in through a Demo
+    // account loses the one the shell on screen was painted from: reloading is what
+    // replaces that shell with the sign-in card.
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
     render(<Harness client={api.demo} />)
     await screen.findByText('Aucune réinitialisation dans cette session')
