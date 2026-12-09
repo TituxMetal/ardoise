@@ -85,6 +85,10 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
         `apps/api/.env.example must keep ${name} commented out: the file is a template that leaves demo mode off until it is copied.`
       ).toMatch(new RegExp(`^# ${name}=`, 'm'))
     }
+    expect(
+      text.split('\n').filter(line => line.startsWith('DEMO_')),
+      'apps/api/.env.example must keep every DEMO_ declaration behind "# ": an uncommented line would turn demo mode on, or pull an interval off its default, the moment the file is copied, and a template decides nothing by itself.'
+    ).toEqual([])
   })
 
   it('turns demo mode on and reads both intervals as the seconds it shows', () => {
