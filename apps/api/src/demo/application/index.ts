@@ -15,3 +15,19 @@ export { demoStatus, type DemoStatusDeps } from './demoStatus.uc'
 export { resetDemoData, type ResetDemoDeps } from './resetDemoData.uc'
 export { type DemoResetRefusalDto } from './demoReset.dto'
 export { type DemoAccountDto, type DemoGroupDto, type DemoStatusDto } from './demoStatus.dto'
+export {
+  DEMO_INVITE_SECRET,
+  DEMO_PASSWORD,
+  createDemoAccount,
+  createDemoAccounts,
+  demoAccounts,
+  seedDemoData,
+  writeDemoDataset,
+  type DemoAccounts,
+  type DemoDatasetDeps,
+  type DemoGroupSpec,
+  type DemoMember,
+  type DemoMoment,
+  type DemoSeedDeps,
+  type DemoSeedOutcome
+} from './seedDemoData.uc'

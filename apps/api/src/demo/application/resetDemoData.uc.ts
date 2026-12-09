@@ -1,11 +1,11 @@
 import {
   createDemoAccount,
   demoAccounts,
+  demoAccountsFrom,
   DEMO_PASSWORD,
   writeDemoDataset,
-  type DemoAccounts,
   type DemoSeedDeps
-} from '~/shared/application'
+} from './seedDemoData.uc'
 import type { DemoCredentials, DemoSignIn } from '../domain'
 
 /**
@@ -49,14 +49,12 @@ export const resetDemoData =
     const existing = new Map(
       (await deps.users.listDemo()).map(account => [account.email, account] as const)
     )
-    const accounts = {} as DemoAccounts
-
-    for (const account of demoAccounts) {
+    const accounts = await demoAccountsFrom(account => {
       const found = existing.get(account.email)
-      accounts[account.key] = found
-        ? await restoreDemoAccount(deps, found, account.name)
-        : await createDemoAccount(deps, account)
-    }
+      return found
+        ? restoreDemoAccount(deps, found, account.name)
+        : createDemoAccount(deps, account)
+    })
 
     await deps.groups.deleteDemo()
 

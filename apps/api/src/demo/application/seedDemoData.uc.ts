@@ -1,6 +1,7 @@
 import { expenseMutation } from '~/expenses/application'
 import type { ExpenseRepository } from '~/expenses/domain'
-import { demoDayAt, type DemoRepository } from '~/demo/domain'
+import type { AuthSignUp } from '~/shared/application'
+import { demoDayAt, type DemoRepository } from '../domain'
 import { joinGroup, type GroupDto, type SlateView } from '~/groups/application'
 import {
   groupCreate,
@@ -14,7 +15,6 @@ import type { PaybackRepository } from '~/paybacks/domain'
 import { serviceMutation } from '~/services/application'
 import type { ServiceRepository } from '~/services/domain'
 import type { UserRepository } from '~/users/domain'
-import type { AuthSignUp } from './auth.port'
 
 export type DemoSeedDeps = {
   signUp: AuthSignUp['signUp']
@@ -50,7 +50,6 @@ export const DEMO_PASSWORD = 'ardoise-demo'
  */
 export const DEMO_INVITE_SECRET = 'ardoise-demo-invite'
 
-export type DemoMember = 'lea' | 'bob' | 'camille' | 'nino' | 'mina'
 export type DemoAccounts = Record<DemoMember, { id: string; name: string }>
 
 /**
@@ -59,13 +58,39 @@ export type DemoAccounts = Record<DemoMember, { id: string; name: string }>
  * input. `mina` is deliberately a Member of no Group: she is the identity a visitor
  * takes into the free seat of `Bureau`.
  */
-export const demoAccounts: readonly { key: DemoMember; email: string; name: string }[] = [
+export const demoAccounts = [
   { key: 'lea', email: 'lea@ardoise.test', name: 'Léa' },
   { key: 'bob', email: 'bob@ardoise.test', name: 'Bob' },
   { key: 'camille', email: 'camille@ardoise.test', name: 'Camille' },
   { key: 'nino', email: 'nino@ardoise.test', name: 'Nino' },
   { key: 'mina', email: 'mina@ardoise.test', name: 'Mina' }
-]
+] as const
+
+/** The dataset's vocabulary of identities, read off the list that writes them. */
+export type DemoMember = (typeof demoAccounts)[number]['key']
+
+/** Whether a table built key by key really holds one entry per Demo account. */
+const writesEveryAccount = (
+  accounts: Record<string, { id: string; name: string }>
+): accounts is DemoAccounts => demoAccounts.every(account => accounts[account.key] !== undefined)
+
+/**
+ * One entry per key of the list above, and never a partial table: the seed and the
+ * Reset fill the record from the same list they iterate, so a sixth account is a
+ * compile error at the writer instead of a hole that throws in the middle of a run.
+ */
+export const demoAccountsFrom = async (
+  write: (account: (typeof demoAccounts)[number]) => Promise<{ id: string; name: string }>
+): Promise<DemoAccounts> => {
+  const accounts: Record<string, { id: string; name: string }> = {}
+  for (const account of demoAccounts) {
+    accounts[account.key] = await write(account)
+  }
+  if (!writesEveryAccount(accounts)) {
+    throw new Error(`the demo dataset names an account it never wrote: ${demoAccounts.length}`)
+  }
+  return accounts
+}
 
 /**
  * The first account the seed writes, and so the mark of a seed that began: finding it
@@ -252,13 +277,8 @@ export const createDemoAccount = async (
 }
 
 /** Every missing Demo account, marked demo, keyed as the dataset names them. */
-export const createDemoAccounts = async (deps: DemoSeedDeps): Promise<DemoAccounts> => {
-  const accounts = {} as DemoAccounts
-  for (const account of demoAccounts) {
-    accounts[account.key] = await createDemoAccount(deps, account)
-  }
-  return accounts
-}
+export const createDemoAccounts = (deps: DemoSeedDeps): Promise<DemoAccounts> =>
+  demoAccountsFrom(account => createDemoAccount(deps, account))
 
 /**
  * Writes one Group and its Slate through the application's own use cases, so
@@ -291,6 +311,9 @@ const writeGroup = async (
     true
   )
   group.id = spec.id
+  // The replay owns its ids: a row another write recreated here between the Reset's
+  // delete and this write would otherwise keep a seat the dataset never gave it.
+  await deps.groups.erase(spec.id)
   await deps.groups.save(group)
 
   // The seats are taken through the secret the aggregate minted, since the

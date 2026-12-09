@@ -1,4 +1,4 @@
-import { DEMO_INVITE_SECRET } from '~/shared/application'
+import { DEMO_INVITE_SECRET } from './seedDemoData.uc'
 import type { DemoSeedOnBootOutcome } from './demoSeedOnBoot.uc'
 
 /**

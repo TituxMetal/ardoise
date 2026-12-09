@@ -16,6 +16,7 @@ const repository = (found: Group | null): GroupRepository => ({
   rename: async () => undefined,
   leave: async () => undefined,
   publishInviteSecret: async () => undefined,
+  erase: async () => undefined,
   deleteDemo: async () => 0
 })
 

@@ -8,7 +8,7 @@ import { createApiDeps } from '~/createApp'
 import { defaultDemoSettings } from '~/demo/domain'
 import { authDemoSignIn, prismaDemoCredentialsAdapter } from '~/demo/infrastructure'
 import { expenseMutation } from '~/expenses/application'
-import { seedDemoData, type DemoDatasetDeps } from '~/shared/application'
+import { seedDemoData, type DemoDatasetDeps } from './seedDemoData.uc'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { resetDemoData, type ResetDemoDeps } from './resetDemoData.uc'
 
@@ -157,6 +157,38 @@ describe('resetDemoData', () => {
     expect(await prisma.session.findMany({ select: { id: true } })).not.toContainEqual({
       id: 's-demo'
     })
+  })
+
+  it('puts its own seats back at a fixed id another write recreated', async () => {
+    const { prisma, deps, seedDeps } = await createTestReset()
+    await seedDemoData(seedDeps)
+    const mina = await userByEmail(prisma, 'mina@ardoise.test')
+    // A visitor's join that lands between the Reset's delete and its own write: the
+    // Group comes back at its fixed id carrying a seat the dataset never gave it.
+    const groups = {
+      ...deps.groups,
+      deleteDemo: async () => {
+        const count = await deps.groups.deleteDemo()
+        await prisma.group.create({
+          data: {
+            id: 'demo-4-bureau',
+            name: 'Bureau',
+            inviteSecret: 'ardoise-demo-invite',
+            isDemo: true,
+            members: { create: [{ id: 'm-left-over', userId: mina.id, name: 'Mina' }] }
+          }
+        })
+        return count
+      }
+    }
+
+    await resetDemoData({ ...deps, groups })(LATER)
+
+    const bureau = await prisma.group.findFirstOrThrow({
+      where: { id: 'demo-4-bureau' },
+      include: { members: true }
+    })
+    expect(bureau.members.map(member => member.name).sort()).toEqual(['Camille', 'Nino'])
   })
 
   it('leaves no session behind: the closing sign-in is deleted with the demo sessions', async () => {

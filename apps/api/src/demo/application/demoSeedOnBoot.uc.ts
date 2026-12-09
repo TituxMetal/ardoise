@@ -1,4 +1,4 @@
-import { seedDemoData, type DemoDatasetDeps, type DemoSeedOutcome } from '~/shared/application'
+import { seedDemoData, type DemoDatasetDeps, type DemoSeedOutcome } from './seedDemoData.uc'
 
 /** The seed's own deps, plus the one thing the boot decides: whether this is a demo instance. */
 export type DemoSeedOnBootDeps = DemoDatasetDeps & { demoMode: boolean }

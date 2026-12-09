@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { DEMO_PASSWORD } from '~/shared/application'
+import { DEMO_PASSWORD } from './seedDemoData.uc'
 import type { DemoAccountLookup, UserRepository } from '~/users/domain'
 import { demoSwitch } from './demoSwitch.uc'
 
