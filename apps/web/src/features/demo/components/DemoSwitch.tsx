@@ -44,15 +44,17 @@ export const DemoSwitch = ({ accounts, client = demoClient }: Props) => {
     setPending(true)
     setError(null)
     try {
-      // The Group the visitor is on, read from the URL the browser will reload:
-      // the same resolution `useRoute` does, so one reading of a path is in force.
-      const route = await resolvePath(window.location.pathname)
+      // One reading of the URL, taken before any await: the page the visitor asked to
+      // keep is the one they were on when they clicked, not one they navigated to while
+      // the sign-in was in flight. The route resolution and the destination both use it.
+      const { pathname, search } = window.location
+      const route = await resolvePath(pathname)
       await client.switch(userId)
       const destination = survivesSwitch(
         route,
         accounts.find(account => account.id === userId)
       )
-        ? `${window.location.pathname}${window.location.search}`
+        ? `${pathname}${search}`
         : GROUPS_PATH
       window.location.assign(destination)
     } catch (cause) {

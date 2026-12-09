@@ -58,10 +58,11 @@ test.describe('demo instance', () => {
     await addExpense(page, 'Tacos', '12')
     await expect(page.getByText('Tacos', { exact: true })).toBeVisible()
 
-    // 5. Press the Reset: the demo sessions go with the dataset.
+    // 5. Press the Reset: the demo sessions go with the dataset, this visitor's
+    // included, and the panel reloads the page itself rather than waiting for the
+    // test to ask — so the sign-in card is what comes back.
     await page.getByRole('button', { name: 'Afficher la démo' }).click()
     await page.getByRole('button', { name: 'Réinitialiser la démo' }).click()
-    await page.reload()
     await expect(page.getByText('Entrer dans la démo')).toBeVisible()
 
     // 6. The same link opens the same Group - query string and all - and the write is

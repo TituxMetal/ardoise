@@ -23,7 +23,7 @@ type Props = {
 export const DemoPanel = ({ session, client = demoClient }: Props) => {
   // The panel renders from a status alone, so it stays away while the read is in
   // flight and on an instance that answers with no demo: `status` is that intersection.
-  const { status, replace } = useDemoStatus(client)
+  const { status } = useDemoStatus(client)
   const [open, setOpen] = useState(true)
 
   if (status === null) {
@@ -40,7 +40,7 @@ export const DemoPanel = ({ session, client = demoClient }: Props) => {
   return (
     <aside
       aria-label="Démo"
-      className="fixed bottom-4 right-4 z-30 w-72 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg"
+      className="fixed bottom-20 right-4 z-30 w-72 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg md:bottom-4"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold">Démo</p>
@@ -61,7 +61,7 @@ export const DemoPanel = ({ session, client = demoClient }: Props) => {
               </li>
             ))}
           </ul>
-          <DemoReset lastResetAt={status.lastResetAt} onReset={replace} client={client} />
+          <DemoReset lastResetAt={status.lastResetAt} client={client} />
         </div>
       ) : null}
     </aside>

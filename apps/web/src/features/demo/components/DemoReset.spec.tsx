@@ -2,12 +2,15 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createTestApi, type TestApi } from '~/lib/testApi'
 import type { DemoClient, DemoStatus } from '../types'
 import { DemoReset } from './DemoReset'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 let api: TestApi
 beforeEach(async () => {
@@ -29,7 +32,7 @@ const Harness = ({ client }: { client: DemoClient }) => {
   if (status === null) {
     return null
   }
-  return <DemoReset lastResetAt={status.lastResetAt} onReset={setStatus} client={client} />
+  return <DemoReset lastResetAt={status.lastResetAt} client={client} />
 }
 
 // A press erases the demo Groups, replays the dataset, clears the demo sessions and
@@ -48,24 +51,27 @@ describe('DemoReset', () => {
     expect(screen.getByRole('button', { name: 'Réinitialiser la démo' })).toBeTruthy()
   })
 
-  it('says no Reset has run yet, then resets the demo and shows the fresh age', async () => {
+  it('reloads the page after a successful Reset, because the session it held is gone', async () => {
     const user = userEvent.setup()
+    // A Reset deletes every demo session, the presser's included: reloading is what
+    // replaces a shell painted as signed in with the sign-in card.
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
     render(<Harness client={api.demo} />)
     await screen.findByText('Aucune réinitialisation dans cette session')
 
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
 
-    expect(
-      await screen.findByText(/Dernière réinitialisation : à l’instant/, undefined, resetRoundTrip)
-    ).toBeTruthy()
+    await waitFor(() => expect(reload).toHaveBeenCalled(), resetRoundTrip)
   })
 
   it('says when to retry when a second press arrives before the button’s interval', async () => {
     const user = userEvent.setup()
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
     render(<Harness client={api.demo} />)
     await screen.findByRole('button', { name: 'Réinitialiser la démo' })
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
-    await screen.findByText(/Dernière réinitialisation/, undefined, resetRoundTrip)
+    await waitFor(() => expect(reload).toHaveBeenCalled(), resetRoundTrip)
+    vi.mocked(reload).mockClear()
 
     await user.click(screen.getByRole('button', { name: 'Réinitialiser la démo' }))
 
@@ -74,5 +80,6 @@ describe('DemoReset', () => {
       resetRoundTrip
     )
     expect(screen.getByText(/Réessayez à /)).toBeTruthy()
+    expect(reload).not.toHaveBeenCalled()
   })
 })

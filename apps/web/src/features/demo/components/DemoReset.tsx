@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { Button } from '~ui'
 import { demoClient } from '../api'
-import type { DemoClient, DemoStatus } from '../types'
+import type { DemoClient } from '../types'
 import { resetAge } from '../utils'
 
 type Props = {
   /** The instant of the last Reset as the panel read it, or null before the first. */
   lastResetAt: string | null
-  /** Hands the freshly computed status back to the panel, so the age moves at once. */
-  onReset: (status: DemoStatus) => void
   client?: DemoClient
 }
 
@@ -22,7 +20,7 @@ const retryTime = (retryAt: string) =>
  * it, and so does their seat there; the panel says that plainly rather than
  * surprising someone on another person's behalf.
  */
-export const DemoReset = ({ lastResetAt, onReset, client = demoClient }: Props) => {
+export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
   const [pressing, setPressing] = useState(false)
   const [refusal, setRefusal] = useState<{ message: string; retryAt: string } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -38,7 +36,10 @@ export const DemoReset = ({ lastResetAt, onReset, client = demoClient }: Props) 
         return
       }
       setRefusal(null)
-      onReset(outcome.status)
+      // The Reset deleted every demo session, this visitor's included, so the shell on
+      // screen is a signed-in page over a session that no longer exists. Re-reading the
+      // page is what turns that into the sign-in card instead of a Slate nobody can open.
+      window.location.reload()
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'Réinitialisation impossible')
     } finally {

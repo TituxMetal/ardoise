@@ -12,6 +12,37 @@ export type DemoStatus = InferResponseType<ApiClient['demo']['status']['$get'], 
  */
 export type DemoResetRefusal = DemoResetRefusalDto
 
+/**
+ * What `/demo/status` said, with the answers that are not the same answer kept apart:
+ * the read is still in flight, the instance is not a demo, the instance is a demo, or
+ * the read never answered. A `null` for all four is what let a demo instance offer the
+ * registration path while its own answer was still on the way.
+ */
+export type DemoRead =
+  | { kind: 'pending' }
+  | { kind: 'demo'; status: DemoStatus }
+  | { kind: 'not-demo' }
+  | { kind: 'failed' }
+
+/** The last status the panel read. */
+export type DemoStatusRead = {
+  /** Where the read stands. Nothing but a demo instance gives the panel a status. */
+  read: DemoRead
+  /** The demo's status when the read found one, and `null` in every other case. */
+  status: DemoStatus | null
+  /**
+   * Whether the registration path may be advertised. Only a confirmed `404` — the
+   * route answering that this instance is not a demo — opens it: while the answer is
+   * in flight nothing is advertised, because the instance may be one whose
+   * registration is closed. A failed read fails open, deliberately: the status route
+   * and `/auth/sign-up/email` live on the same API, so a read that failed usually
+   * means registration is down anyway, while hiding the only account-creation path
+   * from a real User because of one hiccup is the worse error. A demo instance still
+   * owns its door: it refuses sign-up on the server whatever this page renders.
+   */
+  registrationOpen: boolean
+}
+
 /** What pressing the Reset did: a fresh status, or the instant the button frees up. */
 export type DemoResetOutcome =
   | { refused: false; status: DemoStatus }
