@@ -20,7 +20,7 @@ export {
   DEMO_PASSWORD,
   createDemoAccount,
   createDemoAccounts,
-  demoAccounts,
+  demoAccountSpecs,
   seedDemoData,
   writeDemoDataset,
   type DemoAccounts,

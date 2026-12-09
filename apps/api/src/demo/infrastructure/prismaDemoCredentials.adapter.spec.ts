@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { verifyPassword } from 'better-auth/crypto'
 import { describe, expect, it } from 'vite-plus/test'
 import { createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 import { prismaDemoCredentialsAdapter } from './prismaDemoCredentials.adapter'
 
 const createTestDb = async () => {

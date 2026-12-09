@@ -23,6 +23,8 @@ export type DemoRead =
   | { kind: 'demo'; status: DemoStatus }
   | { kind: 'not-demo' }
   | { kind: 'failed' }
+  /** A demo whose last Reset threw: it is a demo, it just has no dataset to hand out. */
+  | { kind: 'unavailable' }
 
 /** The last status the panel read. */
 export type DemoStatusRead = {

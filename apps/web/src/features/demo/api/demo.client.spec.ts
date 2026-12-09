@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createTestApi, type TestApi } from '~/lib/testApi'
+import { createDemoClient, demoUnavailable } from './demo.client'
 
 let api: TestApi
 beforeEach(async () => {
@@ -35,6 +36,24 @@ describe('demoClient', () => {
     expect(status?.lastResetAt).toBeNull()
 
     await demoApi.close()
+  })
+
+  it('keeps a demo whose Reset threw apart from an instance that is not a demo', async () => {
+    const unavailable = createDemoClient({
+      baseUrl: '',
+      fetch: async () =>
+        new Response(JSON.stringify({ statusCode: 503, code: 'DEMO_RESET_FAILED' }), {
+          status: 503
+        })
+    })
+
+    const error = await unavailable.status().then(
+      () => null,
+      (cause: unknown) => cause
+    )
+
+    expect(error).not.toBeNull()
+    expect(demoUnavailable(error)).toBe(true)
   })
 
   it('switches to a Demo account and rejects an id the demo does not allow', async () => {

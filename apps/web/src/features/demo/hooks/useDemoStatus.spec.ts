@@ -72,6 +72,24 @@ describe('useDemoStatus', () => {
     expect(failed.result.current.registrationOpen).toBe(true)
   })
 
+  it('keeps the registration path closed when the demo itself cannot be restored', async () => {
+    // A 503 is an answer, and it is the answer of a demo: the registration route it
+    // would advertise answers 404 on that instance.
+    const broken = {
+      status: vi.fn(async () => {
+        throw new Error('DEMO_RESET_FAILED')
+      }),
+      switch: api.demo.switch,
+      reset: api.demo.reset
+    }
+
+    const { result } = renderHook(() => useDemoStatus(broken))
+
+    await waitFor(() => expect(result.current.read.kind).toBe('unavailable'))
+    expect(result.current.registrationOpen).toBe(false)
+    expect(result.current.status).toBeNull()
+  })
+
   it('never opens the registration path on a demo instance', async () => {
     const { result } = renderHook(() => useDemoStatus(api.demo))
 

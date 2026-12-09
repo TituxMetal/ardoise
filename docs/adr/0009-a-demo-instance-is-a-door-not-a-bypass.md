@@ -68,8 +68,9 @@ Consequences:
 - **Demo days are relative to the last reset**, not fixed, so the demo never looks stale;
   the moment is injected into the use case rather than read from a clock inside it.
 - **The demo's configuration is a parameter, read once.** `DEMO_MODE`, the two intervals
-  and the clock are arguments of the app and the auth options, and the API's entry point
-  is the one place that turns the environment into them. Other settings are read where
+  and the clock are arguments of the app and the auth options, and the two entry points
+  that need them — `main.ts` and the seed's `seed/main.ts` — are the only places that turn
+  the environment into them. Other settings are read where
   they are used (`prisma.client.ts`, `auth.adapter.ts`, `seed/main.ts` read
   `process.env` too); what this rule forbids is a demo flag read deep inside a use case,
   because then testing demo mode means mutating the environment and neighbouring test

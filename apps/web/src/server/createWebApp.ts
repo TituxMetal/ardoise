@@ -81,9 +81,16 @@ const forwardToApi = async (request: Request, apiUrl: string): Promise<Response>
   target.pathname = url.pathname.replace(/^\/api/, '') || '/'
   target.search = url.search
 
+  // `host` is dropped above because fetch recomputes it from the target, which leaves the
+  // API unable to tell which host the browser talked to. `x-forwarded-host` carries it, in
+  // the same spirit as `x-forwarded-proto` at a reverse proxy, and the demo's origin guard
+  // reads it to recognise the app's own origin.
+  const headers = copyHeaders(request.headers, droppedRequestHeaders)
+  headers.set('x-forwarded-host', request.headers.get('host') ?? url.host)
+
   const upstream = await fetch(target, {
     method: request.method,
-    headers: copyHeaders(request.headers, droppedRequestHeaders),
+    headers,
     body:
       request.method === 'GET' || request.method === 'HEAD' ? null : await request.arrayBuffer(),
     redirect: 'manual'

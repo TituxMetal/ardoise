@@ -166,4 +166,13 @@ describe('createWebApp', () => {
     expect(forwarded.upgrade).toBeUndefined()
     expect(forwarded.authorization).toBe('Bearer session-token')
   })
+
+  it('tells the API which host the browser used, since fetch recomputes Host', async () => {
+    const response = await web.request('/api/echo-headers', {
+      headers: { host: 'ardoise.test' }
+    })
+
+    const forwarded = (await response.json()) as Record<string, string>
+    expect(forwarded['x-forwarded-host']).toBe('ardoise.test')
+  })
 })

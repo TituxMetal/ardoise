@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
 import { createGroup, joinGroup, type GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-import { allMigrationsSql } from '~/test/migrations'
+import { allMigrationsSql } from '~/shared/test'
 import { seedDemoData } from './seedDemoData.uc'
 
 const NOW = new Date('2027-03-01T10:00:00.000Z')
