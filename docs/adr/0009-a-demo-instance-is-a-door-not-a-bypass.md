@@ -58,7 +58,8 @@ Consequences:
   rather than mint published-password accounts on a guess; the Reset is a gesture by
   someone who read the panel's blast-radius sentence, so it creates any missing **Demo
   account** on a populated volume as on an empty one. What differs is consent, not the
-  rule: the flag, not whoever presses first, decides that those five identities exist.
+  rule: the flag decides whether those Demo accounts may exist at all — none can be
+  created without it, and on a populated volume the Reset is the act that creates them.
 - **A Reset signs every demo visitor out, the one who pressed it included if they came
   in through a Demo account.** Sessions of real Users are untouched: the Reset deletes
   the sessions of Demo accounts only. An open tab would otherwise show a **Slate** that
