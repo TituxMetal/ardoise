@@ -59,10 +59,11 @@ Consequences:
   someone who read the panel's blast-radius sentence, so it creates any missing **Demo
   account** on a populated volume as on an empty one. What differs is consent, not the
   rule: the flag, not whoever presses first, decides that those five identities exist.
-- **A Reset signs every demo visitor out, the one who pressed it included.** An open tab
-  would otherwise show a **Slate** that no longer exists, and landing back on the door is
-  more honest than displaying stale rows. The panel says so before the press and reloads
-  itself after it.
+- **A Reset signs every demo visitor out, the one who pressed it included if they came
+  in through a Demo account.** Sessions of real Users are untouched: the Reset deletes
+  the sessions of Demo accounts only. An open tab would otherwise show a **Slate** that
+  no longer exists, and landing back on the door is more honest than displaying stale
+  rows. The panel says so before the press and reloads itself after it.
 - **The reset is coupled to better-auth's hash format.** No session-free set-password API
   exists in 1.6.29, so restoring the demo password means writing `account.password` as
   `salt:key` scrypt hex. A wrong format is not rejected on write — it fails later as a
