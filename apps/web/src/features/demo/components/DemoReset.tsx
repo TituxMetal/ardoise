@@ -17,8 +17,10 @@ const retryTime = (retryAt: string) =>
  * The Reset's corner of the demo panel: the button, the age of the last Reset, the
  * state of the wait, and the sentence naming the blast radius before anyone presses
  * it. A Reset erases every Demo Group, so a row a real User wrote into one goes with
- * it, and so does their seat there; the panel says that plainly rather than
- * surprising someone on another person's behalf.
+ * it, and so does their seat there; it also deletes every demo session, so every
+ * visitor of the demo is signed out, the one who pressed included. The panel says
+ * both plainly rather than surprising someone on another person's behalf, or letting
+ * a tab that goes quiet read as a bug.
  */
 export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
   const [pressing, setPressing] = useState(false)
@@ -51,7 +53,8 @@ export const DemoReset = ({ lastResetAt, client = demoClient }: Props) => {
     <div className="space-y-2 border-t border-border pt-3">
       <p className="text-dim">
         Réinitialiser efface tous les Groupes de démo, y compris les lignes qu’un vrai Utilisateur y
-        a écrites, et sa place dans ce Groupe.
+        a écrites, et sa place dans ce Groupe. Il ferme aussi toutes les sessions de démo, y compris
+        celle de la personne qui appuie.
       </p>
       <p className="text-dim">
         {age === null
