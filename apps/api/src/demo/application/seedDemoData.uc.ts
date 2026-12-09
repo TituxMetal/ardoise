@@ -420,9 +420,16 @@ const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
  * never a published email: a real User who happens to have registered
  * `lea@ardoise.test` on a normal instance is not evidence of a half-seed, and booting
  * must not fail over it.
+ *
+ * The empty-table condition explains the asymmetry with the Reset rather than a rule
+ * the Reset forgot: a boot fires with nobody in front of the screen, so it has nobody
+ * to ask before minting published-password accounts on a volume that already holds
+ * Users, while a Reset is a gesture by someone who read the demo panel's
+ * blast-radius sentence. Same flag, same accounts; the difference is consent.
  */
 export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutcome> => {
   if ((await deps.users.count()) > 0) {
+    // A boot has nobody to ask; only the Reset, pressed on purpose, creates accounts here.
     if (await datasetIsWritten(deps)) {
       return { seeded: false }
     }
