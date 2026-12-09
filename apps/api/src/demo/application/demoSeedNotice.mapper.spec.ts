@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { GroupDto } from '~/groups/application'
-import { demoSeedNotice } from './demoSeedNotice'
+import { demoSeedNotice } from './demoSeedNotice.mapper'
 
 const groupWith = (name: string, expenses: number, services: number, paybacks: number) =>
   ({

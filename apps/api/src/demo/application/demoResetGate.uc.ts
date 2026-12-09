@@ -1,4 +1,5 @@
-import { demoResetElapsed, demoResetRetryAt, type DemoSettings } from '../domain'
+import type { DemoSettings } from '~/shared/domain'
+import { demoResetElapsed, demoResetRetryAt } from '../domain'
 
 export type DemoResetGateDeps = {
   /** Runs the Reset at the instant the gate decided on; the gate never reads a clock of its own. */

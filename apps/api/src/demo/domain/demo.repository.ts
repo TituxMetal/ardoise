@@ -14,11 +14,13 @@ export type DemoGroup = {
 }
 
 /**
- * The demo's own reads and writes on demo-ness, the flags the feature gates
- * itself with: the switch's allowlist and the Reset's read set. Nothing here reads
- * a User by name or email — a Demo account is a flag, never a directory. A Group's
- * demo-ness is not written here: it is a fact of its creation, carried by the
- * aggregate and saved with it.
+ * The demo's own read: the Demo Groups with the Slate their Balances derive from.
+ *
+ * The accounts are not read here. `listDemo`, `findDemoById` and `isDemoAccount`
+ * live on `UserRepository`, because demo-ness is a column of `user` and the switch's
+ * allowlist is one more reading of that table — never a directory, and never a read
+ * by name or email. A Group's demo-ness is not written here either: it is a fact of
+ * its creation, carried by the aggregate and saved with it.
  */
 export type DemoRepository = {
   /** Marks a User as a Demo account: the only identities a visitor may become. */

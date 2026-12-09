@@ -1,22 +1,13 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
-import { defaultDemoSettings } from '~/demo/domain'
+import { defaultDemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
+import { allMigrationsSql } from '~/test/migrations'
 import { demoSeedOnBoot, type DemoSeedOnBootDeps } from './demoSeedOnBoot.uc'
-
-// Every migration, in order: the boot seed drives the adapters the running
-// database serves, so the schema has to match it whole rather than a subset.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 // The seed composes the auth adapter the boot composes, demo mode included: its
 // closed HTTP doors must not close the account creation the seed runs itself.
@@ -24,7 +15,7 @@ const createTestBoot = async (demoMode: boolean) => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-boot-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
 
   const prisma = createPrismaClient(url)

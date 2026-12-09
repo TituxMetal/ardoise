@@ -1,112 +1,18 @@
 import { createClient } from '@libsql/client'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
+import { allMigrationsSql } from '~/test/migrations'
 import type { GroupDto } from '~/groups/application'
 import { createPrismaClient } from '~/shared/infrastructure'
 import { createApp } from '~/createApp'
-
-const sessionSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260815130000_session_user/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-const groupSql = readFileSync(
-  fileURLToPath(
-    new URL(
-      '../../../prisma/migrations/20260815190000_groupe_membre/migration.sql',
-      import.meta.url
-    )
-  ),
-  'utf8'
-)
-const groupSecretSql = readFileSync(
-  fileURLToPath(
-    new URL(
-      '../../../prisma/migrations/20260816042947_invitation_secret/migration.sql',
-      import.meta.url
-    )
-  ),
-  'utf8'
-)
-const expenseSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260816052720_depense/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-const serviceSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260816061030_service/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-const paybackSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260816070637_reglement/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-
-const renameSql = readFileSync(
-  fileURLToPath(
-    new URL(
-      '../../../prisma/migrations/20260816153023_rename_to_glossary/migration.sql',
-      import.meta.url
-    )
-  ),
-  'utf8'
-)
-
-const expenseColumnSql = readFileSync(
-  fileURLToPath(
-    new URL(
-      '../../../prisma/migrations/20260817000000_expense_columns/migration.sql',
-      import.meta.url
-    )
-  ),
-  'utf8'
-)
-
-const inviteSecretSql = readFileSync(
-  fileURLToPath(
-    new URL(
-      '../../../prisma/migrations/20260818000000_invite_secret/migration.sql',
-      import.meta.url
-    )
-  ),
-  'utf8'
-)
-
-const groupIdSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260818010000_group_id/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-const paybackDaySql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20260831042629_payback_day/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
-const demoFlagsSql = readFileSync(
-  fileURLToPath(
-    new URL('../../../prisma/migrations/20261206171512_demo_flags/migration.sql', import.meta.url)
-  ),
-  'utf8'
-)
 
 const createTestApp = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(
-    `${sessionSql}\n${groupSql}\n${groupSecretSql}\n${expenseSql}\n${serviceSql}\n${paybackSql}\n${renameSql}\n${expenseColumnSql}\n${inviteSecretSql}\n${groupIdSql}\n${paybackDaySql}\n${demoFlagsSql}`
-  )
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
   return createApp(createPrismaClient(url))
 }

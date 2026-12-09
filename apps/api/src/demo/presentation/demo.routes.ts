@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono'
-import type { DemoSettings } from '../domain'
+import type { DemoSettings } from '~/shared/domain'
 import {
   demoStatus,
   type DemoResetGate,

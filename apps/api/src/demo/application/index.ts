@@ -1,5 +1,5 @@
 export { demoSwitch, type DemoSwitchDeps } from './demoSwitch.uc'
-export { demoSeedNotice } from './demoSeedNotice'
+export { demoSeedNotice } from './demoSeedNotice.mapper'
 export {
   demoSeedOnBoot,
   type DemoSeedOnBootDeps,

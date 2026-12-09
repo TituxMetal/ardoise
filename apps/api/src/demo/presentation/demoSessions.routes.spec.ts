@@ -1,26 +1,19 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps, createApp } from '~/createApp'
-import { defaultDemoSettings, type DemoSettings } from '~/demo/domain'
+import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
 import { demoSeedOnBoot } from '~/demo/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
-
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
+import { allMigrationsSql } from '~/test/migrations'
 
 const createDemoInstance = async (demoSettings: DemoSettings) => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-demo-sessions-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
 
   const prisma = createPrismaClient(url)
