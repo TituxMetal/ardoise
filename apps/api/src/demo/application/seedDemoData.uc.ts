@@ -429,7 +429,6 @@ const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
  */
 export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutcome> => {
   if ((await deps.users.count()) > 0) {
-    // A boot has nobody to ask; only the Reset, pressed on purpose, creates accounts here.
     if (await datasetIsWritten(deps)) {
       return { seeded: false }
     }
