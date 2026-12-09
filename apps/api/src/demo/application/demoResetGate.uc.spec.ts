@@ -123,6 +123,50 @@ describe('demoResetGate', () => {
     })
   })
 
+  it('records the attempt before running it, so a failed Reset is retried once per TTL', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    reset.mockRejectedValueOnce(new Error('a real User already holds a demo address'))
+    advance(24 * HOUR)
+
+    await expect(gate.observe()).rejects.toThrow('a real User already holds a demo address')
+    advance(1)
+    await expect(gate.observe()).resolves.toBeUndefined()
+    advance(1000)
+    await expect(gate.observe()).resolves.toBeUndefined()
+
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the failure of the last attempt until one succeeds', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
+    reset.mockRejectedValueOnce(new Error('the password no longer signs in'))
+    advance(24 * HOUR)
+
+    await expect(gate.observe()).rejects.toThrow('the password no longer signs in')
+    expect(gate.failure()).toEqual(new Error('the password no longer signs in'))
+
+    advance(24 * HOUR)
+    await gate.observe()
+
+    expect(gate.failure()).toBeNull()
+    expect(gate.lastResetAt()).toEqual(new Date('2026-12-08T10:00:00.000Z'))
+  })
+
+  it('records a press before running it, so a broken Reset is not hammered', async () => {
+    const { gate, reset } = createGate('2026-12-06T10:00:00.000Z')
+    reset.mockRejectedValueOnce(new Error('the demo cannot be restored'))
+
+    await expect(gate.press()).rejects.toThrow('the demo cannot be restored')
+    const second = await gate.press()
+
+    expect(second).toEqual({
+      pressed: false,
+      lastResetAt: new Date('2026-12-06T10:00:00.000Z'),
+      retryAt: new Date('2026-12-06T10:05:00.000Z')
+    })
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
   it('does nothing at all on an instance whose flag is off', async () => {
     const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z', { demoMode: false })
 

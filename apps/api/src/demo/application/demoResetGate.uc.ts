@@ -18,6 +18,12 @@ export type DemoResetGate = {
   press: () => Promise<DemoResetPress>
   /** The instant of the last Reset in this process, or `null` before the first. */
   lastResetAt: () => Date | null
+  /**
+   * Why the last attempt threw, or `null` once an attempt has succeeded. The demo
+   * surface reads it to answer `503` instead of serving a dataset nobody can enter,
+   * while every other route keeps working.
+   */
+  failure: () => unknown
 }
 
 /**
@@ -35,20 +41,37 @@ export type DemoResetGate = {
  * that noticed the stale demo reset it before the route answered — is not refused by
  * the interval that Reset just began. A process that has not reset anything is not
  * holding the demo hostage either.
+ *
+ * An attempt is recorded before it runs, so an attempt that throws is one failure per
+ * TTL rather than one per request: the window moves whether the Reset finished or not,
+ * and `failure()` names what went wrong until an attempt succeeds.
  */
 export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoResetGate => {
   let windowStart: Date = settings.now()
   let lastResetAt: Date | null = null
   let lastPressAt: Date | null = null
+  let failure: unknown = null
   let queue: Promise<unknown> = Promise.resolve()
 
   // One Reset at a time: the second caller waits, then re-reads the instant it was
-  // racing against and finds nothing due. A failed Reset still releases the queue,
-  // so the next request retries it rather than wedging the gate shut.
+  // racing against and finds nothing due. A failed Reset still releases the queue:
+  // the window has already moved, so the next request finds nothing due either.
   const serialize = <T>(task: () => Promise<T>): Promise<T> => {
     const next = queue.then(task, task)
     queue = next.catch(() => undefined)
     return next
+  }
+
+  const runReset = async (now: Date): Promise<void> => {
+    windowStart = now
+    try {
+      await reset(now)
+      lastResetAt = now
+      failure = null
+    } catch (error) {
+      failure = error
+      throw error
+    }
   }
 
   return {
@@ -61,9 +84,7 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
         if (!demoResetElapsed(windowStart, now, settings.resetTtlMs)) {
           return
         }
-        await reset(now)
-        windowStart = now
-        lastResetAt = now
+        await runReset(now)
       }),
     press: () =>
       serialize(async () => {
@@ -78,12 +99,11 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
             retryAt: demoResetRetryAt(lastPressAt, settings.resetMinIntervalMs)
           }
         }
-        await reset(now)
-        windowStart = now
-        lastResetAt = now
         lastPressAt = now
+        await runReset(now)
         return { pressed: true, lastResetAt: now }
       }),
-    lastResetAt: () => lastResetAt
+    lastResetAt: () => lastResetAt,
+    failure: () => failure
   }
 }
