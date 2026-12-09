@@ -29,7 +29,7 @@ export const app = new Hono()
   .get('/session', c => c.json({ name: 'auth' } satisfies Route))
   .notFound(c => c.json(groupsRoute))
 
-const resolvePath = async (path: string): Promise<Route> => {
+export const resolvePath = async (path: string): Promise<Route> => {
   const response = await app.fetch(new Request(path))
   // The in-browser app is the Route union's only producer, so the JSON it answers with is
   // that union again; this is where the encoded form becomes typed.

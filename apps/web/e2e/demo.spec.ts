@@ -74,4 +74,34 @@ test.describe('demo instance', () => {
 
     await context.close()
   })
+
+  test('a name lands on that Member’s own Groups, never on a Group they cannot open', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({ baseURL: origin })
+    const page = await context.newPage()
+
+    // Bureau belongs to Camille and Nino only: a Seat set the dataset keeps apart on
+    // purpose, because two Members sharing every Group hides this whole failure mode.
+    await page.goto('/session')
+    await page.getByRole('button', { name: 'Devenir Camille' }).click()
+    // The switch reloads the page it is on: wait for the session before walking on.
+    await expect(page.getByRole('complementary', { name: 'Démo' })).toContainText(
+      'Vous êtes Camille'
+    )
+    await page.goto('/groups/demo-4-bureau')
+    await expect(page.getByRole('heading', { name: 'Bureau' })).toBeVisible()
+
+    // 1. One click on another Member: the visitor lands on Léa's own Groups, not on a
+    // Group page that answers "Groupe introuvable" - they clicked a person, not a Group.
+    await page.getByRole('button', { name: 'Devenir Léa' }).click()
+    await expect(page).toHaveURL(new RegExp(`${origin}/$`))
+    await expect(page.getByRole('heading', { name: 'Mes Groupes' })).toBeVisible()
+    const panel = page.getByRole('complementary', { name: 'Démo' })
+    await expect(panel).toContainText('Vous êtes Léa')
+    await expect(panel.getByRole('link', { name: 'Bureau' })).toHaveCount(0)
+    await expect(panel.getByRole('link', { name: 'Coloc' })).toBeVisible()
+
+    await context.close()
+  })
 })

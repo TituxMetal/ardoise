@@ -8,8 +8,8 @@ import { DemoReset } from './DemoReset'
 import { DemoSwitch } from './DemoSwitch'
 
 type Props = {
-  /** The identity the open session carries, as the panel names it. */
-  name: string
+  /** The identity the open session carries: the panel names it and filters by it. */
+  session: { id: string; name: string }
   client?: DemoClient
 }
 
@@ -20,7 +20,7 @@ type Props = {
  * where that route answers 404 — renders nothing at all. The switch and the Reset
  * each live in their own component; the panel owns the status they share.
  */
-export const DemoPanel = ({ name, client = demoClient }: Props) => {
+export const DemoPanel = ({ session, client = demoClient }: Props) => {
   // The panel renders from a status alone, so it stays away while the read is in
   // flight and on an instance that answers with no demo: `status` is that intersection.
   const { status, replace } = useDemoStatus(client)
@@ -29,6 +29,13 @@ export const DemoPanel = ({ name, client = demoClient }: Props) => {
   if (status === null) {
     return null
   }
+
+  // Only the Groups this identity holds a seat in: the panel is a set of doors, and
+  // a door the open session cannot walk through answers "Groupe introuvable". A
+  // session that is no Demo account — a real User on a demo instance — is offered
+  // none, because the status knows no seat of theirs.
+  const me = status.accounts.find(account => account.id === session.id)
+  const groups = status.groups.filter(group => me?.groupIds.includes(group.id) ?? false)
 
   return (
     <aside
@@ -43,10 +50,10 @@ export const DemoPanel = ({ name, client = demoClient }: Props) => {
       </div>
       {open ? (
         <div className="mt-2 space-y-3">
-          <p className="text-dim">Vous êtes {name}</p>
+          <p className="text-dim">Vous êtes {session.name}</p>
           <DemoSwitch accounts={status.accounts} client={client} />
           <ul className="space-y-1">
-            {status.groups.map(group => (
+            {groups.map(group => (
               <li key={group.id}>
                 <Link to={`/groups/${group.id}`} className="text-dim hover:text-foreground">
                   {group.name}

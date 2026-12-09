@@ -17,7 +17,7 @@ vi.mock('~features/session/api', () => ({
 vi.mock('~features/demo', async importOriginal => ({
   ...(await importOriginal<object>()),
   demoClient: { status: async () => null },
-  DemoPanel: ({ name }: { name: string }) => <p>Panneau démo de {name}</p>
+  DemoPanel: ({ session }: { session: { name: string } }) => <p>Panneau démo de {session.name}</p>
 }))
 
 afterEach(() => {
@@ -61,7 +61,7 @@ describe('AppLayout', () => {
 
   it('renders the three first-level destinations at both breakpoints for an open session', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="groups">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="groups">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -90,7 +90,7 @@ describe('AppLayout', () => {
 
   it('mounts the demo panel in the authenticated shell', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="groups">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="groups">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -100,7 +100,7 @@ describe('AppLayout', () => {
 
   it('marks À propos as the current destination on the About page', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="about">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="about">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -117,7 +117,7 @@ describe('AppLayout', () => {
 
   it('marks Profil as the current destination on the Profile page', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="profile">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="profile">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -131,7 +131,7 @@ describe('AppLayout', () => {
 
   it('keeps Mes Groupes current inside a Group screen', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="group">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="group">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -145,7 +145,7 @@ describe('AppLayout', () => {
 
   it('hides the shell on the Invite screen even with an open session', () => {
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="invite">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="invite">
         <p>Contenu</p>
       </AppLayout>
     )
@@ -159,7 +159,7 @@ describe('AppLayout', () => {
   it('closes the session when the Member asks to', async () => {
     const user = userEvent.setup()
     render(
-      <AppLayout session={{ name: 'Léa' }} currentRoute="groups">
+      <AppLayout session={{ id: 'demo-lea', name: 'Léa' }} currentRoute="groups">
         <p>Contenu</p>
       </AppLayout>
     )

@@ -55,7 +55,7 @@ describe('SessionForms', () => {
     const switchTo = vi.fn(async () => {})
     const client = {
       status: async () => ({
-        accounts: [{ id: 'lea-demo', name: 'Léa', balance: 1000 }],
+        accounts: [{ id: 'lea-demo', name: 'Léa', balance: 1000, groupIds: [] }],
         groups: [],
         lastResetAt: null
       }),

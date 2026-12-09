@@ -1,8 +1,13 @@
-/** A Demo account and the Balance its Demo Groups derive, as the panel shows it. */
+/**
+ * A Demo account, the Balance its Demo Groups derive, and the Demo Groups it holds
+ * a seat in. The panel links only those: becoming this account from a Group page it
+ * cannot open would land on "Groupe introuvable".
+ */
 export type DemoAccountDto = {
   id: string
   name: string
   balance: number
+  groupIds: string[]
 }
 
 /** A Demo Group the panel links to; the id is stable across a Reset. */

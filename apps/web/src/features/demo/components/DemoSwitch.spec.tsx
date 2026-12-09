@@ -44,17 +44,43 @@ describe('DemoSwitch', () => {
     expect(switchTo).toHaveBeenCalledWith(accounts.find(account => account.name === 'Bob')?.id)
   })
 
-  it('stays on the exact page, query string included', async () => {
-    window.history.replaceState(null, '', '/groups/g-demo?onglet=depenses')
+  it('stays on the exact page, query string included, when the next identity holds a seat', async () => {
+    // Coloc holds both Léa and Bob: the page on screen is the next Member's to open.
+    window.history.replaceState(null, '', '/groups/demo-1-coloc?onglet=depenses')
     // Spying keeps the document from being fetched: what is asserted is the URL
     // the switch asks the browser for, not that a test page loaded.
     const assign = vi.spyOn(window.location, 'assign')
     const user = userEvent.setup()
     render(<DemoSwitch accounts={await accountsOf(api.demo)} client={api.demo} />)
 
+    await user.click(screen.getByRole('button', { name: 'Devenir Bob' }))
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/groups/demo-1-coloc?onglet=depenses'))
+  })
+
+  it('lands on the next identity’s own Groups when it cannot open the page on screen', async () => {
+    // Bureau is Camille's and Nino's. Becoming Léa from there would reload a Group
+    // page she holds no seat in, which answers "Groupe introuvable" — a broken-looking
+    // Group instead of a different point of view on the same Slate.
+    window.history.replaceState(null, '', '/groups/demo-4-bureau')
+    const assign = vi.spyOn(window.location, 'assign')
+    const user = userEvent.setup()
+    render(<DemoSwitch accounts={await accountsOf(api.demo)} client={api.demo} />)
+
     await user.click(screen.getByRole('button', { name: 'Devenir Léa' }))
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/groups/g-demo?onglet=depenses'))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+  })
+
+  it('keeps a page that is not a Group, whatever the next identity sits in', async () => {
+    window.history.replaceState(null, '', '/profile')
+    const assign = vi.spyOn(window.location, 'assign')
+    const user = userEvent.setup()
+    render(<DemoSwitch accounts={await accountsOf(api.demo)} client={api.demo} />)
+
+    await user.click(screen.getByRole('button', { name: 'Devenir Mina' }))
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/profile'))
   })
 
   it('says the switch failed, in French, and stays put', async () => {

@@ -26,7 +26,9 @@ const App = () => {
     )
   }
 
-  const member = session ? { name: session.user.name } : null
+  // The id travels with the name: the demo panel filters its Group links by the
+  // seats this identity really holds, and a name is renameable.
+  const member = session ? { id: session.user.id, name: session.user.name } : null
   const resolved = resolvePage(route, member)
 
   let page: ReactNode

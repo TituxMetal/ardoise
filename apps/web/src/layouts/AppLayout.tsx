@@ -5,7 +5,7 @@ import { authClient } from '~features/session'
 import { Link, type Route } from '~/lib/router'
 
 type Props = {
-  session: { name: string } | null
+  session: { id: string; name: string } | null
   currentRoute: Route['name']
   children: ReactNode
 }
@@ -133,7 +133,7 @@ export const AppLayout = ({ session, currentRoute, children }: Props) => {
           ))}
         </nav>
       </div>
-      <DemoPanel name={session.name} />
+      <DemoPanel session={session} />
     </div>
   )
 }
