@@ -25,6 +25,12 @@ services:
       # change, and publishes the demo account in docs/deployment.md. The literal
       # 'true' is the only value that turns it on; anything else is a normal app.
       DEMO_MODE: ${DEMO_MODE:-false}
+      # The two intervals docs/deployment.md documents, in whole seconds. This map is
+      # a whitelist: a variable the runbook names but this list omits never reaches
+      # the container, and the API silently keeps its own default instead of the
+      # operator's value. The defaults restated here are `demoSettings.rule.ts`'s.
+      DEMO_RESET_TTL: ${DEMO_RESET_TTL:-86400}
+      DEMO_RESET_MIN_INTERVAL: ${DEMO_RESET_MIN_INTERVAL:-300}
     volumes:
       # The SQLite database survives container recreate and stack redeploy.
       - data:/data
