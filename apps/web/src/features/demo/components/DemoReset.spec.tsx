@@ -51,6 +51,17 @@ describe('DemoReset', () => {
     expect(screen.getByRole('button', { name: 'Réinitialiser la démo' })).toBeTruthy()
   })
 
+  it('warns, before the button is pressed, that a Reset signs every demo visitor out', async () => {
+    render(<Harness client={api.demo} />)
+
+    const warning = await screen.findByText(/efface tous les Groupes de démo/)
+
+    expect(warning.textContent).toContain('ferme aussi toutes les sessions de démo')
+    // The presser is a demo visitor too: the sentence must not read as someone else's
+    // problem, since their own tab is the one that lands back on the sign-in card.
+    expect(warning.textContent).toContain('y compris celle de la personne qui appuie')
+  })
+
   it('reloads the page after a successful Reset, because the session it held is gone', async () => {
     const user = userEvent.setup()
     // A Reset deletes every demo session, the presser's included: reloading is what
