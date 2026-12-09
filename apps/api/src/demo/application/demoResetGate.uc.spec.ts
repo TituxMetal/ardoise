@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { DemoSettings } from '../domain'
+import type { DemoSettings } from '~/shared/domain'
 import { demoResetGate, type DemoResetGateDeps } from './demoResetGate.uc'
 
 const HOUR = 60 * 60 * 1000

@@ -1,27 +1,18 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { verifyPassword } from 'better-auth/crypto'
 import { describe, expect, it } from 'vite-plus/test'
 import { createPrismaClient } from '~/shared/infrastructure'
+import { allMigrationsSql } from '~/test/migrations'
 import { prismaDemoCredentialsAdapter } from './prismaDemoCredentials.adapter'
-
-// Every migration, in order: the credential rows belong to better-auth's tables,
-// so the harness serves the schema the running database has rather than a subset.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 const createTestDb = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-credentials-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
   return createPrismaClient(url)
 }

@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
-import { defaultDemoSettings, type DemoSettings } from '~/shared/domain'
+import { defaultDemoSettings, type DemoSettings } from '../domain'
 import type { Auth, AuthSignIn, AuthSignUp } from '../application'
 
 /**

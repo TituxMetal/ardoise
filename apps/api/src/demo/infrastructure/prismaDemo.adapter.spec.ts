@@ -1,26 +1,17 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createPrismaClient } from '~/shared/infrastructure'
+import { allMigrationsSql } from '~/test/migrations'
 import { prismaDemoAdapter } from './prismaDemo.adapter'
-
-// Every migration, in order: the adapter writes the columns the running
-// database serves, so the schema has to match it whole.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 const createTestDb = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-demo-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
   return createPrismaClient(url)
 }

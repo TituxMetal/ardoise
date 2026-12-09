@@ -1,25 +1,16 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
-import { defaultDemoSettings } from '~/demo/domain'
+import { defaultDemoSettings } from '~/shared/domain'
+import { allMigrationsSql } from '~/test/migrations'
 import { authDemoSignIn, prismaDemoCredentialsAdapter } from '~/demo/infrastructure'
 import { expenseMutation } from '~/expenses/application'
 import { seedDemoData, type DemoDatasetDeps } from './seedDemoData.uc'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
 import { resetDemoData, type ResetDemoDeps } from './resetDemoData.uc'
-
-// Every migration, in order: the Reset drives the adapters and better-auth's own
-// tables, so the schema has to match the running database whole.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 const NOW = new Date('2026-12-06T10:00:00.000Z')
 const LATER = new Date('2026-12-07T10:00:00.000Z')
@@ -28,7 +19,7 @@ const createTestReset = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-reset-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
 
   const prisma = createPrismaClient(url)

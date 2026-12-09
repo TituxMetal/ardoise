@@ -1,26 +1,18 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { defaultDemoSettings } from '../domain'
+import { defaultDemoSettings } from '~/shared/domain'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
+import { allMigrationsSql } from '~/test/migrations'
 import { authDemoSignIn } from './authDemoSignIn.adapter'
-
-// Every migration, in order: the sign-in reads better-auth's own tables.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 const createTestAuth = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-signin-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
 
   const prisma = createPrismaClient(url)

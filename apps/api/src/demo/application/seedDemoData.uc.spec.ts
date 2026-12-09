@@ -1,22 +1,13 @@
 import { createClient } from '@libsql/client'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { createApiDeps } from '~/createApp'
 import { createGroup, joinGroup, type GroupDto } from '~/groups/application'
 import { createAuth, createPrismaClient } from '~/shared/infrastructure'
+import { allMigrationsSql } from '~/test/migrations'
 import { seedDemoData } from './seedDemoData.uc'
-
-// Every migration, in order: the seed drives the adapters the running database
-// serves, so the schema has to match it whole rather than a subset.
-const migrationsDir = fileURLToPath(new URL('../../../prisma/migrations', import.meta.url))
-const migrationsSql = readdirSync(migrationsDir)
-  .filter(name => existsSync(join(migrationsDir, name, 'migration.sql')))
-  .sort()
-  .map(name => readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
-  .join('\n')
 
 const NOW = new Date('2027-03-01T10:00:00.000Z')
 
@@ -24,7 +15,7 @@ const createTestSeed = async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ardoise-seed-'))
   const url = `file:${join(dir, 'test.db')}`
   const sqlite = createClient({ url })
-  await sqlite.executeMultiple(migrationsSql)
+  await sqlite.executeMultiple(allMigrationsSql())
   sqlite.close()
 
   const prisma = createPrismaClient(url)
