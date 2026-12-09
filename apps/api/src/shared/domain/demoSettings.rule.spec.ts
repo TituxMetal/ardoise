@@ -57,8 +57,17 @@ describe('demoSettingsFrom', () => {
 })
 
 // The environment example is a template: its demo lines stay commented out so demo
-// mode is off until someone opts in, and a reader gets the value by deleting the
-// marker, quotes and all. So the file's own text is the input here, never a copy.
+// mode is off until someone opts in, so the file's own text is the input here, never
+// a copy.
+//
+// The values it shows are bare, with no quotes, because the same three lines reach an
+// instance through two paths that read quotes differently. Copied into
+// `apps/api/.env`, Bun's dotenv loader strips surrounding quotes, so a quoted value
+// arrives bare and works. Substituted into a stack's environment — `docker/compose.yaml`
+// passes `${DEMO_MODE:-false}` verbatim, no parser in the way — the quotes survive, and
+// `demoSettingsFrom` compares against the literal `'true'` or reads digits only, so the
+// flag stays off and an interval falls back to its default. Only the bare literal is
+// read the same by both paths, which is why the file teaches that one form.
 //
 // The example shows 86400 and 300, which are exactly the two defaults. That is why
 // the cases below read a non-default text as well: quoting the file's own numbers
@@ -76,7 +85,7 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
     for (const [name, value] of Object.entries(env)) {
       expect(
         value,
-        `apps/api/.env.example must show ${name} without quotes: the API reads the literal text, so a quoted value is silently ignored.`
+        `apps/api/.env.example must show ${name} bare: Bun strips the quotes of a value copied into apps/api/.env, but a stack's environment passes the quotes through and the rule then misses the literal, so the bare value is the only one both paths read alike.`
       ).not.toMatch(/["']/)
     }
     for (const name of Object.keys(env)) {
@@ -96,7 +105,7 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
 
     expect(
       settings.demoMode,
-      'apps/api/.env.example must offer DEMO_MODE=true bare: a quoted or missing value is not the literal true the rule compares against, so a reader copying the line gets a normal app and no explanation.'
+      'apps/api/.env.example must offer DEMO_MODE=true bare: apps/api/.env survives a quote because Bun strips it, but a stack environment does not, and there a quoted or missing value is not the literal true the rule compares against — the reader gets a normal app and no explanation.'
     ).toBe(true)
     expect(
       settings.resetTtlMs,
@@ -108,7 +117,7 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
     ).toBe(300 * 1000)
   })
 
-  it('turns demo mode off as soon as a quote comes back, so the case above is not vacuous', () => {
+  it('turns demo mode off as soon as a quote comes back through a stack environment, so the case above is not vacuous', () => {
     const quoted = envExampleText().replace('# DEMO_MODE=true', '# DEMO_MODE="true"')
 
     expect(
@@ -117,7 +126,7 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
     ).toContain('# DEMO_MODE="true"')
     expect(
       demoSettingsFrom(demoEnvFrom(quoted)).demoMode,
-      'a quoted DEMO_MODE must read as off: that is the failure the case above would miss if it asserted nothing the file decides.'
+      'a quoted DEMO_MODE must read as off here: these are the bytes a stack environment receives, where nothing strips the quotes and the rule misses its literal. That is the failure the case above would miss if it asserted nothing the file decides.'
     ).toBe(false)
   })
 
@@ -143,11 +152,11 @@ describe('apps/api/.env.example, fed to the rule as a reader would copy it', () 
 
     expect(
       settings.resetTtlMs,
-      'a quoted interval must fall back to the 24 h default. The change is visible here because the text above asks for 7200 s; the example shows 86400, the default itself, so it could not tell this apart.'
+      'a quoted interval must fall back to the 24 h default in a stack environment, where the quotes survive. The change is visible here because the text above asks for 7200 s; the example shows 86400, the default itself, so it could not tell this apart.'
     ).toBe(86400 * 1000)
     expect(
       settings.resetMinIntervalMs,
-      'a quoted interval must fall back to the 5 min default. The change is visible here because the text above asks for 120 s; the example shows 300, the default itself, so it could not tell this apart.'
+      'a quoted interval must fall back to the 5 min default in a stack environment, where the quotes survive. The change is visible here because the text above asks for 120 s; the example shows 300, the default itself, so it could not tell this apart.'
     ).toBe(300 * 1000)
   })
 })
