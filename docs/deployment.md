@@ -125,7 +125,8 @@ panel renders, and there is nothing to click.
 The demo columns arrive with a migration that defaults them to `false`, so every
 User already in the table stays a real User. The boot seed refuses a `user` table
 that is not empty, and `/demo/status` lists only accounts flagged `isDemo`, so a
-populated volume gets a demo instance with no Demo account at all.
+populated volume gets a demo instance with no Demo account at all until you press the
+Reset.
 
 Two ways forward, both deliberate:
 
@@ -164,19 +165,20 @@ A demo instance repairs itself. The panel carries **Réinitialiser la démo**, t
 of the last Reset, and the sentence naming what a Reset erases and who it signs out;
 the visitor is told before pressing it, not after.
 
-From a visitor's side, a Reset is a sign-out before it is a repair. Every demo
-visitor is signed out by it, the one who pressed included: their session is gone by
-the time the answer comes back, so an open tab is left showing a Slate that no longer
-exists, and the panel reloads into the sign-in card rather than a page that cannot
-answer. The sign-out is part of what a Reset is, not a side effect of the order it
-does things in.
+From a visitor's side, a Reset is a sign-out before it is a repair. Every visitor who
+entered through a Demo account is signed out by it, the one who pressed included:
+their session is gone by the time the answer comes back, so an open tab is left
+showing a Slate that no longer exists, and the panel reloads into the sign-in card
+rather than a page that cannot answer. A real User pressing on a shared volume keeps
+their own session, because a Reset deletes the sessions of Demo accounts only. The
+sign-out is part of what a Reset is, not a side effect of the order it does things in.
 
 - **What it restores.** Every Demo account's name and the published password, then
   the dataset exactly as it was seeded, written through the application's own use
   cases so the Balances re-derive. It ends with one real server-side sign-in, so a
   Reset that cannot restore the published password fails loudly instead of serving a
-  demo nobody can enter; that sign-in is the only session a Reset opens, and it is
-  signed out straight after, along with every demo visitor's.
+  demo nobody can enter. That probe session is deleted straight after it, so a Reset
+  leaves no session behind.
 - **What it erases.** Every Demo Group and everything hanging off it, by cascade —
   including rows a real User wrote into one, and that User's seat there. The demo is a
   property of the container, not of the contents.
@@ -194,10 +196,12 @@ does things in.
   noticed reset it first. It is not a `429`: nothing was rate limited, the demo's state
   refused the request.
 
-The seed runs only while the `user` table is empty, and it is the same code path
-as `bun run seed:demo`. A seed that fails takes the API process down instead of
-serving a half-built demo, so the restart policy retries it; see
-[Turn the demo off](#turn-the-demo-off) when it keeps failing.
+The boot seed runs only while the `user` table is empty, and `bun run seed:demo` is
+the same code path. Neither is how a populated volume gets its Demo accounts: the
+Reset is the path that writes accounts onto a volume that already holds Users. A boot
+seed that fails takes the API process down instead of serving a half-built demo, so
+the restart policy retries it; see [Turn the demo off](#turn-the-demo-off) when it
+keeps failing.
 
 ### The dataset
 
@@ -275,9 +279,10 @@ panel disappears, and the app is the one it was before the flag was ever set.
 Press **Réinitialiser la démo** once first, while the flag is still on. The Reset
 erases every Demo Group and everything hanging off them — including rows a real User
 wrote into one, and that User's seat there — and then writes the seeded dataset back.
-It also signs every demo visitor out, the one who pressed included, so that what a
-visitor left behind, and the session that would still show it, are both gone before
-the instance becomes a normal one.
+It also signs out every visitor who entered through a Demo account — the one who
+pressed included, if that is how they came in — so that what a visitor left behind,
+and the session that would still show it, are both gone before the instance becomes a
+normal one. A real User pressing keeps their own session.
 
 What a Reset does not do is remove the demo identities. Turning the flag off leaves
 two things behind: the five accounts, with the password published above, and the four
