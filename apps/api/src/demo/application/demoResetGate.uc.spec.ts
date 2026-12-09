@@ -93,34 +93,35 @@ describe('demoResetGate', () => {
     expect(reset).toHaveBeenCalledTimes(2)
   })
 
-  it('lets a press run straight after the lazy Reset it arrived behind', async () => {
+  it('adopts the lazy Reset it arrived behind instead of running a second one', async () => {
     const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
     await gate.observe()
     advance(24 * HOUR)
 
     // The middleware runs first on the press's own request: it is this request that
-    // notices the demo is stale, and the button must not then refuse itself.
+    // notices the demo is stale. One click is one Reset, so the button reports the
+    // dataset that Reset just wrote rather than deleting and replaying it again.
     await gate.observe()
     const press = await gate.press()
 
     expect(press).toEqual({ pressed: true, lastResetAt: new Date('2026-12-07T10:00:00.000Z') })
-    expect(reset).toHaveBeenCalledTimes(2)
+    expect(reset).toHaveBeenCalledTimes(1)
   })
 
-  it('still refuses the next press inside the interval the Reset just started', async () => {
-    const { gate, advance } = createGate('2026-12-06T10:00:00.000Z')
+  it('adopts a Reset that ran inside the button interval rather than resetting again', async () => {
+    const { gate, reset, advance } = createGate('2026-12-06T10:00:00.000Z')
     await gate.observe()
     advance(24 * HOUR)
     await gate.observe()
 
-    await gate.press()
-    const refused = await gate.press()
+    const press = await gate.press()
+    const second = await gate.press()
 
-    expect(refused).toEqual({
-      pressed: false,
-      lastResetAt: new Date('2026-12-07T10:00:00.000Z'),
-      retryAt: new Date('2026-12-07T10:05:00.000Z')
-    })
+    // Nothing to repair: both presses find a dataset fresher than the interval, and
+    // neither carries a Reset of its own.
+    expect(press).toEqual({ pressed: true, lastResetAt: new Date('2026-12-07T10:00:00.000Z') })
+    expect(second).toEqual(press)
+    expect(reset).toHaveBeenCalledTimes(1)
   })
 
   it('records the attempt before running it, so a failed Reset is retried once per TTL', async () => {

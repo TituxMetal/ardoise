@@ -91,7 +91,7 @@ knows nothing about demo mode otherwise.
 The published credentials, the Reset's rules and the container story are in
 [docs/deployment.md](docs/deployment.md) ("The demo instance"); the password itself is
 public by design and printed there. The seed source is the other place it lives:
-`apps/api/src/shared/application/seedDemoData.uc.ts` (`DEMO_PASSWORD`, `demoAccounts`,
+`apps/api/src/demo/application/seedDemoData.uc.ts` (`DEMO_PASSWORD`, `demoAccounts`,
 `DEMO_GROUPS`), so read it there rather than retyping it here.
 
 ### The demo Groups

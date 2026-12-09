@@ -7,7 +7,6 @@ const repository = (renamed: Array<{ userId: string; name: string }> = []): User
     renamed.push({ userId, name })
   },
   count: async () => 0,
-  hasEmail: async () => false,
   listDemo: async () => [],
   findDemoById: async () => null,
   isDemoAccount: async () => false

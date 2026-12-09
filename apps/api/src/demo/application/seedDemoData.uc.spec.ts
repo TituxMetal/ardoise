@@ -279,8 +279,24 @@ describe('seedDemoData', () => {
     })
 
     await expect(seedDemoData(deps)).rejects.toThrow(
-      /half-seeded: lea@ardoise\.test exists without the demo Groups/
+      /half-seeded: a Demo account exists without the demo Groups/
     )
+  })
+
+  it('boots as usual when a real User happens to hold a demo address', async () => {
+    const { prisma, deps } = await createTestSeed()
+    // A normal instance where somebody registered the published demo address: their
+    // row is not a Demo account, so it says nothing about a half-written run, and the
+    // boot must neither seed beside them nor refuse to start.
+    await prisma.user.create({
+      data: { id: 'real-lea', email: 'lea@ardoise.test', name: 'Léa' }
+    })
+
+    const outcome = await seedDemoData(deps)
+
+    expect(outcome).toEqual({ seeded: false })
+    expect(await prisma.user.count()).toBe(1)
+    expect(await prisma.group.count()).toBe(0)
   })
 
   it('boots as complete when a visitor has deleted a whole Demo Group', async () => {
@@ -327,7 +343,7 @@ describe('seedDemoData', () => {
     })
 
     await expect(seedDemoData(deps)).rejects.toThrow(
-      /half-seeded: lea@ardoise\.test exists without the demo Groups/
+      /half-seeded: a Demo account exists without the demo Groups/
     )
   })
 

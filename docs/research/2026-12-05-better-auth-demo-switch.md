@@ -307,7 +307,7 @@ group.id = DEMO_GROUP_ID
 group.inviteSecret = DEMO_INVITE_SECRET
 ```
 
-The second form is not a hack invented here: `apps/api/src/shared/application/seedDemoData.uc.ts:88`
+The second form is not a hack invented here: `apps/api/src/demo/application/seedDemoData.uc.ts:88`
 already does exactly this for `inviteSecret`, with a comment explaining why ("the adapter
 persists a secret only when it creates the Group"). The same reasoning covers `id`.
 

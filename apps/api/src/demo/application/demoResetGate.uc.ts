@@ -100,6 +100,15 @@ export const demoResetGate = ({ reset, settings }: DemoResetGateDeps): DemoReset
             retryAt: demoResetRetryAt(lastPressAt, settings.resetMinIntervalMs)
           }
         }
+        // A press that arrives behind a Reset this very request just ran adopts it: the
+        // demo is fresher than the button's own interval, so running the whole thing
+        // again would only double the work the visitor waited for.
+        if (
+          lastResetAt !== null &&
+          !demoResetElapsed(lastResetAt, now, settings.resetMinIntervalMs)
+        ) {
+          return { pressed: true, lastResetAt }
+        }
         lastPressAt = now
         await runReset(now)
         return { pressed: true, lastResetAt: now }

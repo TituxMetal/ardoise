@@ -53,8 +53,8 @@ is already the Reset's design (erase, then replay), so nothing extra was needed.
 
 ## Where it lives
 
-- `apps/api/src/shared/application/seedDemoData.uc.ts` — `writeGroup`.
-- `apps/api/src/shared/application/seedDemoData.uc.spec.ts` — the ids, the secrets, and the
+- `apps/api/src/demo/application/seedDemoData.uc.ts` — `writeGroup`.
+- `apps/api/src/demo/application/seedDemoData.uc.spec.ts` — the ids, the secrets, and the
   Group order are asserted as values.
 - `apps/api/src/demo/application/resetDemoData.uc.spec.ts` — "leaves the four Group ids a
   shared link points at exactly where they were".
