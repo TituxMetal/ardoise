@@ -1,4 +1,5 @@
-import { DEMO_PASSWORD, type AuthSignIn } from '~/shared/application'
+import type { AuthSignIn } from '~/shared/application'
+import { DEMO_PASSWORD } from './seedDemoData.uc'
 import { notFound } from '~/shared/domain'
 import type { UserRepository } from '~/users/domain'
 

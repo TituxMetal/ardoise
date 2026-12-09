@@ -5,12 +5,12 @@ import { join } from 'node:path'
 import { createApiDeps, createApp } from 'api/createApp'
 import { defaultDemoSettings } from 'api/shared/domain'
 import {
-  seedDemoData,
   type Auth,
   type AuthSignIn,
   type AuthSignUp,
   type SessionUser
 } from 'api/shared/application'
+import { seedDemoData } from 'api/demo/application'
 import { createAuth, createPrismaClient } from 'api/shared/infrastructure'
 import { createDemoClient, type DemoClient } from '~features/demo'
 import { createExpensesClient, type ExpensesClient } from '~features/expenses'
