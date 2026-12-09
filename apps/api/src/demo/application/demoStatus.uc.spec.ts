@@ -10,7 +10,6 @@ const demo = (groups: Awaited<ReturnType<DemoRepository['readGroups']>>): DemoRe
 const users = {
   rename: async () => {},
   count: async () => 2,
-  hasEmail: async () => false,
   listDemo: async () => [
     { id: 'u-lea', name: 'Léa', email: 'lea@ardoise.test' },
     { id: 'u-camille', name: 'Camille', email: 'camille@example.com' }

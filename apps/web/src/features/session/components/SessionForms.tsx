@@ -51,10 +51,17 @@ export const SessionForms = ({ client = demoClient }: Props = {}) => {
     tabRefs.current[target]?.focus()
   }
 
-  if (read.kind === 'pending') {
+  // A read in flight and a demo whose Reset failed both forbid advertising registration:
+  // the first says nothing yet, the second says the instance answers 404 to sign-up.
+  if (read.kind === 'pending' || read.kind === 'unavailable') {
     return (
       <section className="mx-auto w-full max-w-sm" aria-label="Authentification">
-        <div className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+        <div className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6">
+          {read.kind === 'unavailable' ? (
+            <p className="text-sm text-dim">
+              La démo ne peut pas être restaurée pour le moment : l’inscription reste fermée.
+            </p>
+          ) : null}
           <SignInForm />
         </div>
       </section>

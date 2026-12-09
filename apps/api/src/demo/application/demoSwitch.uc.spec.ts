@@ -8,7 +8,6 @@ const lea: DemoAccountLookup = { id: 'lea', name: 'Léa', email: 'lea@ardoise.te
 const fakeUsers = (demo: DemoAccountLookup[]): UserRepository => ({
   rename: async () => {},
   count: async () => demo.length,
-  hasEmail: async () => false,
   listDemo: async () => demo.map(account => ({ ...account })),
   findDemoById: async userId => demo.find(account => account.id === userId) ?? null,
   isDemoAccount: async userId => demo.some(account => account.id === userId)

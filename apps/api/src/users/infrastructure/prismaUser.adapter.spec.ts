@@ -114,15 +114,4 @@ describe('prismaUserAdapter', () => {
     expect(await adapter.isDemoAccount('u-lea')).toBe(false)
     expect(await adapter.isDemoAccount('no-such-user')).toBe(false)
   })
-
-  it('reports whether a User holds an email', async () => {
-    const prisma = await createTestDb()
-    const adapter = prismaUserAdapter(prisma)
-
-    expect(await adapter.hasEmail('lea@example.com')).toBe(false)
-    await seed(prisma)
-
-    expect(await adapter.hasEmail('lea@example.com')).toBe(true)
-    expect(await adapter.hasEmail('camille@example.com')).toBe(false)
-  })
 })

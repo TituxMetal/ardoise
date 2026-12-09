@@ -85,12 +85,6 @@ export const demoAccountsFrom = async (
   return accounts as DemoAccounts
 }
 
-/**
- * The first account the seed writes, and so the mark of a seed that began: finding it
- * without the demo Groups is what tells a half-run apart from an empty table.
- */
-const FIRST_ACCOUNT = demoAccountSpecs[0]
-
 type DemoExpense = {
   label: string
   amount: number
@@ -421,15 +415,20 @@ const datasetIsWritten = async (deps: DemoSeedDeps): Promise<boolean> => {
  * silently and serve a permanently half-seeded stack. `datasetIsWritten` is what
  * tells the two apart: a run that stopped before its last Group throws instead of
  * reporting success, and points the operator at the runbook.
+ *
+ * The mark of a run that began is a Demo account — a row this feature owns — and
+ * never a published email: a real User who happens to have registered
+ * `lea@ardoise.test` on a normal instance is not evidence of a half-seed, and booting
+ * must not fail over it.
  */
 export const seedDemoData = async (deps: DemoDatasetDeps): Promise<DemoSeedOutcome> => {
   if ((await deps.users.count()) > 0) {
     if (await datasetIsWritten(deps)) {
       return { seeded: false }
     }
-    if (await deps.users.hasEmail(FIRST_ACCOUNT.email)) {
+    if ((await deps.users.listDemo()).length > 0) {
       throw new Error(
-        `The demo dataset is half-seeded: ${FIRST_ACCOUNT.email} exists without the demo Groups. ` +
+        `The demo dataset is half-seeded: a Demo account exists without the demo Groups. ` +
           'Delete the demo accounts or the volume, then boot again ' +
           '(see docs/deployment.md, "Turn the demo off").'
       )

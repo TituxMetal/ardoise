@@ -54,7 +54,7 @@ column order carries no meaning for the client. Only the generated folder may be
 ## Where it lives
 
 - `apps/api/prisma/migrations/*_demo_flags/migration.sql` — the two `ALTER TABLE`s.
-- `apps/api/src/shared/application/seedDemoData.uc.spec.ts`,
+- `apps/api/src/demo/application/seedDemoData.uc.spec.ts`,
   `apps/api/src/demo/infrastructure/prismaDemo.adapter.spec.ts`,
   `apps/api/src/shared/infrastructure/auth.adapter.spec.ts` — the directory replay.
 - `docs/agents/prisma.md` — the rule, with the grep that finds every list.

@@ -71,10 +71,10 @@ What makes it work:
 
 ## Where it lives
 
-- `apps/api/src/shared/application/seedDemoData.uc.ts` — `writeGroup` publishes last,
+- `apps/api/src/demo/application/seedDemoData.uc.ts` — `writeGroup` publishes last,
   `datasetIsWritten` is the probe, and the half-seed error keeps its message and runbook
   pointer.
-- `apps/api/src/shared/application/seedDemoData.uc.spec.ts` — two tests carry the lesson:
+- `apps/api/src/demo/application/seedDemoData.uc.spec.ts` — two tests carry the lesson:
   truncating the last Group back to what a killed boot leaves throws the half-seed error,
   and emptying a Group's rows while its published secret stands is read as complete.
 - `apps/api/src/groups/domain/group.repository.ts` — `publishInviteSecret`, documented as

@@ -35,6 +35,9 @@ export const DemoPanel = ({ session, client = demoClient }: Props) => {
         <p className="text-dim">
           La démo ne peut pas être restaurée pour le moment. Le reste d’Ardoise fonctionne.
         </p>
+        {/* The API keeps the Reset reachable in this state on purpose: it is the one
+            control that can repair a demo whose last attempt failed. */}
+        <DemoReset lastResetAt={null} client={client} />
       </aside>
     )
   }
