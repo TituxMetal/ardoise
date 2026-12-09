@@ -11,12 +11,15 @@ import type { Plugin } from 'vite-plus'
  * so the command runs there too and Bun reads the same `apps/api/.env` the API will —
  * whichever file `DATABASE_URL` names gets prepared.
  *
- * Skipped when `DATABASE_URL` is already in this process's environment: that is a
- * caller pointing the server at a database it owns, like the end-to-end suite, which
- * replays the migration SQL itself and knows nothing of Prisma's own bookkeeping.
+ * Skipped only when the caller says it has prepared the database already, which is
+ * what the end-to-end suite does: it replays the migration SQL itself and knows
+ * nothing of Prisma's own bookkeeping, so it sets `ARDOISE_DATABASE_READY`. Merely
+ * exporting `DATABASE_URL` is not that statement — a developer pointing the server at
+ * a fresh file still needs the migrations, and skipping them handed that API a
+ * database with no tables in it.
  */
 const prepareDatabase = (apiRoot: string) => {
-  if (process.env.DATABASE_URL) {
+  if (process.env.ARDOISE_DATABASE_READY === 'true') {
     return
   }
   try {

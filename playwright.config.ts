@@ -54,6 +54,10 @@ const server = (options: {
   env: {
     ...process.env,
     DATABASE_URL: options.databaseUrl,
+    // This suite migrates its own database in `e2e/prepareDatabase.ts`, before the
+    // server boots: saying so is what lets the dev server keep its own migration step
+    // for everybody else instead of guessing from an exported `DATABASE_URL`.
+    ARDOISE_DATABASE_READY: 'true',
     API_PORT: String(options.apiPort),
     BETTER_AUTH_URL: `http://localhost:${options.apiPort}`,
     WEB_ORIGIN: options.origin,
