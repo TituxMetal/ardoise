@@ -32,8 +32,13 @@ defect that repairs itself.
 
 ## The honest bound
 
-- **At most the Groups a write in flight was creating**, one per such write. Nothing is
-  duplicated: the replay writes the four fixed ids, and a stray is a fifth row.
+- **At most the rows a write in flight was creating**, one per such write, at an id the
+  dataset does not use. Nothing is duplicated at a fixed id: the replay erases whatever
+  sits at `spec.id` before writing it, so a Group a visitor's join recreated at
+  `demo-4-bureau` comes back with the dataset's seats and none of the visitor's. A stray
+  is a fifth Group with a random id, and a write that lands _after_ the replay's own
+  save can still add a seat to a replayed Group — that window is what the mutex does
+  not cover.
 - **It is marked demo.** `prismaGroupAdapter.save` persists `isDemo` on the aggregate,
   so the stray is swept by the next `deleteDemo` — the next Reset, whether a press or
   the lazy path once the TTL has elapsed. The next Reset erases and replays, as always.
