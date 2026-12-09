@@ -53,6 +53,16 @@ Consequences:
   by a Demo account is a Demo Group, and a **Reset** deletes every one of them by cascade,
   including rows a real User wrote into it. A real User who joined one loses that seat. The
   demo panel says so; the model does not tag individual rows.
+- **A boot seeds an empty volume; a Reset seeds any volume.** The boot fires with
+  nobody in front of the screen, so it refuses a **User** table that already holds rows
+  rather than mint published-password accounts on a guess; the Reset is a gesture by
+  someone who read the panel's blast-radius sentence, so it creates any missing **Demo
+  account** on a populated volume as on an empty one. What differs is consent, not the
+  rule: the flag, not whoever presses first, decides that those five identities exist.
+- **A Reset signs every demo visitor out, the one who pressed it included.** An open tab
+  would otherwise show a **Slate** that no longer exists, and landing back on the door is
+  more honest than displaying stale rows. The panel says so before the press and reloads
+  itself after it.
 - **The reset is coupled to better-auth's hash format.** No session-free set-password API
   exists in 1.6.29, so restoring the demo password means writing `account.password` as
   `salt:key` scrypt hex. A wrong format is not rejected on write — it fails later as a
