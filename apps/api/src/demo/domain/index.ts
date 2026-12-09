@@ -1,4 +1,4 @@
-export { demoBalances, type DemoAccount, type DemoAccountBalance } from './demoBalances.rule'
+export { demoAccounts, type DemoAccount, type DemoAccountStatus } from './demoAccounts.rule'
 export { demoDayAt } from './demoDay.rule'
 export { type DemoCredentials, type DemoSignIn } from './demoCredentials.port'
 export { type DemoGroup, type DemoRepository } from './demo.repository'

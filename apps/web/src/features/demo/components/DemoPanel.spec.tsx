@@ -15,9 +15,18 @@ afterEach(async () => {
   await api.close()
 })
 
+/** The session a Demo account opens, as the panel receives it from the shell. */
+const sessionOf = async (name: string) => {
+  const account = (await api.demo.status())?.accounts.find(account => account.name === name)
+  if (!account) {
+    throw new Error(`No Demo account named ${name}`)
+  }
+  return { id: account.id, name: account.name }
+}
+
 describe('DemoPanel', () => {
-  it('names the current identity, every Demo account with its Balance and the demo Groups', async () => {
-    render(<DemoPanel name="Léa" client={api.demo} />)
+  it('names the current identity, every Demo account with its Balance and the Groups it can open', async () => {
+    render(<DemoPanel session={await sessionOf('Léa')} client={api.demo} />)
 
     const panel = await screen.findByRole('complementary', { name: 'Démo' })
     expect(within(panel).getByText('Vous êtes Léa')).toBeTruthy()
@@ -28,24 +37,38 @@ describe('DemoPanel', () => {
     expect(within(accounts[2]).getByText('Léa')).toBeTruthy()
     expect(within(accounts[2]).getByText('+7,66 €')).toBeTruthy()
 
+    // Bureau belongs to Camille and Nino: Léa holds no seat there, so the panel
+    // does not offer a door that would answer "Groupe introuvable".
     const groups = within(panel).getAllByRole('link')
-    expect(groups.map(group => group.textContent)).toEqual([
-      'Coloc',
-      'Week-end',
-      'Anniversaire',
-      'Bureau'
-    ])
+    expect(groups.map(group => group.textContent)).toEqual(['Coloc', 'Week-end', 'Anniversaire'])
     expect(groups.map(group => group.getAttribute('href'))).toEqual([
       '/groups/demo-1-coloc',
       '/groups/demo-2-week-end',
-      '/groups/demo-3-anniversaire',
-      '/groups/demo-4-bureau'
+      '/groups/demo-3-anniversaire'
     ])
+  })
+
+  it('links the Groups of the identity the shell names, not another Member’s', async () => {
+    render(<DemoPanel session={await sessionOf('Camille')} client={api.demo} />)
+
+    const panel = await screen.findByRole('complementary', { name: 'Démo' })
+    const groups = within(panel).getAllByRole('link')
+
+    expect(groups.map(group => group.textContent)).toEqual(['Coloc', 'Anniversaire', 'Bureau'])
+  })
+
+  it('links no Group to a session that is no Demo account', async () => {
+    render(<DemoPanel session={{ id: 'lea', name: 'Léa' }} client={api.demo} />)
+
+    const panel = await screen.findByRole('complementary', { name: 'Démo' })
+
+    expect(within(panel).getByText('Vous êtes Léa')).toBeTruthy()
+    expect(within(panel).queryByRole('link')).toBeNull()
   })
 
   it('shrinks to its header and opens again when asked', async () => {
     const user = userEvent.setup()
-    render(<DemoPanel name="Léa" client={api.demo} />)
+    render(<DemoPanel session={await sessionOf('Léa')} client={api.demo} />)
     await screen.findByText('Vous êtes Léa')
 
     await user.click(screen.getByRole('button', { name: 'Réduire la démo' }))
@@ -64,13 +87,15 @@ describe('DemoPanel', () => {
     const assign = vi.spyOn(window.location, 'assign')
     // A page carrying a query string: the pathname and the search both have to survive
     // the switch, or a filtered Slate comes back unfiltered.
-    window.history.replaceState(null, '', '/groups/g-demo?onglet=depenses')
-    render(<DemoPanel name="Léa" client={{ ...api.demo, switch: switchTo }} />)
+    window.history.replaceState(null, '', '/groups/demo-1-coloc?onglet=depenses')
+    render(
+      <DemoPanel session={await sessionOf('Léa')} client={{ ...api.demo, switch: switchTo }} />
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Devenir Bob' }))
 
     expect(switchTo).toHaveBeenCalledExactlyOnceWith(expect.any(String))
-    expect(assign).toHaveBeenCalledWith('/groups/g-demo?onglet=depenses')
+    expect(assign).toHaveBeenCalledWith('/groups/demo-1-coloc?onglet=depenses')
     assign.mockRestore()
     window.history.replaceState(null, '', '/')
   })
@@ -83,7 +108,7 @@ describe('DemoPanel', () => {
       reset: vi.fn(normalApi.demo.reset)
     }
 
-    render(<DemoPanel name="Léa" client={client} />)
+    render(<DemoPanel session={{ id: 'lea-demo', name: 'Léa' }} client={client} />)
     await waitFor(() => expect(client.status).toHaveBeenCalled())
 
     expect(screen.queryByRole('complementary', { name: 'Démo' })).toBeNull()

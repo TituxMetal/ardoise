@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '~ui'
 import { signedEuros } from '~/lib/amounts'
 import { errorMessage } from '~/lib/errorMessage'
+import { resolvePath, type Route } from '~/lib/router'
 import { demoClient } from '../api'
 import type { DemoClient, DemoStatus } from '../types'
 
@@ -10,6 +11,18 @@ type Props = {
   accounts: DemoStatus['accounts']
   client?: DemoClient
 }
+
+/** Where a switch lands when the Slate on screen is not the next Member's to open. */
+const GROUPS_PATH = '/'
+
+/**
+ * Whether the route the visitor is on survives the switch. A Group page survives
+ * only for a Member who holds a seat there: carrying `/groups/:id` over to an
+ * account outside that Group reloads a page that answers "Groupe introuvable",
+ * which reads as a broken Group rather than as a different point of view.
+ */
+const survivesSwitch = (route: Route, account: DemoStatus['accounts'][number] | undefined) =>
+  route.name !== 'group' || (account?.groupIds.includes(route.id) ?? false)
 
 /**
  * One click per Demo account: the whole switching surface, mounted by the panel
@@ -20,7 +33,8 @@ type Props = {
  * After the server has relayed the session cookie the app has to re-read the
  * session, and a full load of the current URL is the one way to do that without
  * a second identity source. The pathname and the query string are handed to it
- * as they are, so the visitor lands on the exact page they left.
+ * as they are, so the visitor lands on the exact page they left — unless the
+ * Member they became cannot open it, in which case they land on their own Groups.
  */
 export const DemoSwitch = ({ accounts, client = demoClient }: Props) => {
   const [pending, setPending] = useState(false)
@@ -30,8 +44,17 @@ export const DemoSwitch = ({ accounts, client = demoClient }: Props) => {
     setPending(true)
     setError(null)
     try {
+      // The Group the visitor is on, read from the URL the browser will reload:
+      // the same resolution `useRoute` does, so one reading of a path is in force.
+      const route = await resolvePath(window.location.pathname)
       await client.switch(userId)
-      window.location.assign(`${window.location.pathname}${window.location.search}`)
+      const destination = survivesSwitch(
+        route,
+        accounts.find(account => account.id === userId)
+      )
+        ? `${window.location.pathname}${window.location.search}`
+        : GROUPS_PATH
+      window.location.assign(destination)
     } catch (cause) {
       setError(errorMessage(cause, 'Le changement de compte a échoué'))
       setPending(false)

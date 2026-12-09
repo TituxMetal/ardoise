@@ -37,13 +37,13 @@ const oneGroup = [
 ]
 
 describe('demoStatus', () => {
-  it('answers the Demo accounts with their derived Balances and the demo Groups', async () => {
+  it('answers the Demo accounts with their derived Balances and the Groups they can open', async () => {
     const status = demoStatus({ users, demo: demo(oneGroup) })
 
     expect(await status(null)).toEqual({
       accounts: [
-        { id: 'u-lea', name: 'Léa', balance: 400 },
-        { id: 'u-camille', name: 'Camille', balance: 0 }
+        { id: 'u-lea', name: 'Léa', balance: 400, groupIds: ['g-demo'] },
+        { id: 'u-camille', name: 'Camille', balance: 0, groupIds: [] }
       ],
       groups: [{ id: 'g-demo', name: 'Démo Ardoise' }],
       lastResetAt: null

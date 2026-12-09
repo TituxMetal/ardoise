@@ -95,11 +95,26 @@ describe('GET /demo/status', () => {
     const body = await demoAccountsOf(app)
 
     expect(body.accounts).toEqual([
-      { id: ids.bob, name: 'Bob', balance: -33 },
-      { id: ids.camille, name: 'Camille', balance: -333 },
-      { id: ids.lea, name: 'Léa', balance: 766 },
-      { id: ids.mina, name: 'Mina', balance: 0 },
-      { id: ids.nino, name: 'Nino', balance: -400 }
+      {
+        id: ids.bob,
+        name: 'Bob',
+        balance: -33,
+        groupIds: ['demo-1-coloc', 'demo-2-week-end', 'demo-3-anniversaire']
+      },
+      {
+        id: ids.camille,
+        name: 'Camille',
+        balance: -333,
+        groupIds: ['demo-1-coloc', 'demo-3-anniversaire', 'demo-4-bureau']
+      },
+      {
+        id: ids.lea,
+        name: 'Léa',
+        balance: 766,
+        groupIds: ['demo-1-coloc', 'demo-2-week-end', 'demo-3-anniversaire']
+      },
+      { id: ids.mina, name: 'Mina', balance: 0, groupIds: [] },
+      { id: ids.nino, name: 'Nino', balance: -400, groupIds: ['demo-4-bureau'] }
     ])
     // The ids are the dataset's own, never minted per run: a shared link survives a Reset.
     expect(body.groups).toEqual([
@@ -178,11 +193,26 @@ describe('GET /demo/status', () => {
     const body = await demoAccountsOf(app)
 
     expect(body.accounts).toEqual([
-      { id: ids.bob, name: 'Bob', balance: -33 },
-      { id: ids.camille, name: 'Camille', balance: -333 },
-      { id: ids.lea, name: 'Léa', balance: 766 },
-      { id: ids.mina, name: 'Mina', balance: 0 },
-      { id: ids.nino, name: 'Nino', balance: -400 }
+      {
+        id: ids.bob,
+        name: 'Bob',
+        balance: -33,
+        groupIds: ['demo-1-coloc', 'demo-2-week-end', 'demo-3-anniversaire']
+      },
+      {
+        id: ids.camille,
+        name: 'Camille',
+        balance: -333,
+        groupIds: ['demo-1-coloc', 'demo-3-anniversaire', 'demo-4-bureau']
+      },
+      {
+        id: ids.lea,
+        name: 'Léa',
+        balance: 766,
+        groupIds: ['demo-1-coloc', 'demo-2-week-end', 'demo-3-anniversaire']
+      },
+      { id: ids.mina, name: 'Mina', balance: 0, groupIds: [] },
+      { id: ids.nino, name: 'Nino', balance: -400, groupIds: ['demo-4-bureau'] }
     ])
     expect(body.groups.map(group => group.id)).not.toContain('g-real')
   })
