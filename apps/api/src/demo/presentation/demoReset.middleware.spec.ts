@@ -7,7 +7,8 @@ import { lazyDemoReset } from './demoReset.middleware'
 const createGate = (observe: DemoResetGate['observe']): DemoResetGate => ({
   observe,
   press: async () => ({ pressed: true, lastResetAt: new Date() }),
-  lastResetAt: () => null
+  lastResetAt: () => null,
+  failure: () => null
 })
 
 const createApp = (gate: DemoResetGate) => {
@@ -31,8 +32,8 @@ describe('lazyDemoReset', () => {
     expect(order).toEqual(['gate', 'route'])
   })
 
-  it('fails the request loudly when the Reset throws', async () => {
-    const { app } = createApp(
+  it('answers the route anyway when the Reset throws, so one failing demo is not the whole API', async () => {
+    const { app, order } = createApp(
       createGate(async () => {
         throw new Error('the demo password no longer signs in')
       })
@@ -40,7 +41,8 @@ describe('lazyDemoReset', () => {
 
     const response = await app.request('/ping')
 
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(200)
+    expect(order).toEqual(['route'])
   })
 
   it('answers a route whose gate found nothing due', async () => {

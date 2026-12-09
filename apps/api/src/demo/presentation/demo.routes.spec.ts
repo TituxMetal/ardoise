@@ -77,6 +77,91 @@ const demoAccountsOf = async (app: ReturnType<typeof createApp>) => {
   return body
 }
 
+describe('POST /demo/sessions', () => {
+  const switchRequest = (app: ReturnType<typeof createApp>, userId: string, site?: string) =>
+    app.request('/demo/sessions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(site === undefined ? {} : { 'sec-fetch-site': site })
+      },
+      body: JSON.stringify({ userId })
+    })
+
+  it('refuses a switch asked for by another site, and hands out no cookie', async () => {
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+
+    const response = await switchRequest(app, ids.lea, 'cross-site')
+
+    expect(response.status).toBe(403)
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it('lets the panel switch from the page it is on', async () => {
+    const { app, prisma, deps } = await createDemoInstance(demoMode)
+    await demoSeedOnBoot({ ...deps, demoMode: true })
+    const ids = await demoAccountIds(prisma)
+
+    const response = await switchRequest(app, ids.lea, 'same-origin')
+
+    expect(response.status).toBe(204)
+    expect(response.headers.getSetCookie()).not.toEqual([])
+  })
+})
+
+describe('a demo whose Reset throws', () => {
+  it('answers 503 on the demo surface, and leaves the rest of the API answering', async () => {
+    const clock = { now: new Date('2026-12-06T10:00:00.000Z') }
+    const failing: DemoSettings = {
+      ...demoMode,
+      resetTtlMs: 60 * 60 * 1000,
+      now: () => clock.now
+    }
+    const { app, prisma } = await createDemoInstance(failing)
+    // A real User holding a demo address: the Reset's `signUp` cannot create that
+    // account, which is the reachable way a Reset throws on a live instance.
+    await prisma.user.create({
+      data: { id: 'real-lea', email: 'lea@ardoise.test', name: 'Léa' }
+    })
+    clock.now = new Date('2026-12-06T12:00:00.000Z')
+
+    const ping = await app.request('/ping')
+    const failed = await status(app)
+
+    expect(ping.status).toBe(200)
+    expect(failed.status).toBe(503)
+    expect(await failed.json()).toEqual({
+      statusCode: 503,
+      code: 'DEMO_RESET_FAILED',
+      message: 'La démo ne peut pas être restaurée pour le moment.'
+    })
+  })
+
+  it('tries once per TTL rather than once per request', async () => {
+    const clock = { now: new Date('2026-12-06T10:00:00.000Z') }
+    const failing: DemoSettings = {
+      ...demoMode,
+      resetTtlMs: 60 * 60 * 1000,
+      now: () => clock.now
+    }
+    const { app, prisma } = await createDemoInstance(failing)
+    await prisma.user.create({
+      data: { id: 'real-lea', email: 'lea@ardoise.test', name: 'Léa' }
+    })
+    clock.now = new Date('2026-12-06T12:00:00.000Z')
+    await app.request('/ping')
+
+    // The demo's own data never came back, and the API does not pay for it again: the
+    // failure is remembered, so the next request inside the window is refused at once.
+    const second = await status(app)
+
+    expect(second.status).toBe(503)
+    expect(await prisma.user.count({ where: { isDemo: true } })).toBe(0)
+  })
+})
+
 describe('GET /demo/status', () => {
   it('answers 404 on an instance whose flag is off', async () => {
     const { app, deps } = await createDemoInstance(normalMode)
