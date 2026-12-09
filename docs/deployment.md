@@ -113,6 +113,38 @@ The comparison is exact: `True`, `1`, or a value with a trailing space turns dem
 mode off. Leave `RUN_MIGRATIONS` at its default `true` on a fresh volume — the
 seed needs the schema the migrations apply.
 
+### Turning the demo on for a volume that already holds data
+
+A fresh volume is the easy case. A volume that has been serving a normal Ardoise is
+not, and the instance will look broken if you skip this: `DEMO_MODE` comes up, the
+panel renders, and there is nothing to click.
+
+The demo columns arrive with a migration that defaults them to `false`, so every
+User already in the table stays a real User. The boot seed refuses a `user` table
+that is not empty, and `/demo/status` lists only accounts flagged `isDemo`, so a
+populated volume gets a demo instance with no Demo account at all.
+
+Two ways forward, both deliberate:
+
+- **Keep the real Users** — the demo and the real app on one instance. Seed the
+  dataset through the panel's own **Réinitialiser la démo**: it creates the five Demo
+  accounts beside the real ones, and it is the one path the boot seed cannot take.
+  Know what you are taking on: those five accounts carry the published password on a
+  stack that holds real Users, and a Reset erases every Demo Group including rows a
+  real User wrote into one. This is the behaviour the code has today, not an
+  endorsement of it. Check the seeding took:
+
+  ```sql
+  SELECT count(*) FILTER (WHERE "isDemo") AS demo, count(*) AS total FROM "user";
+  ```
+
+  Five `demo` rows and the rest untouched. A Reset that fails instead of creating them
+  answers `503` on `/demo/status` and leaves the rest of the API serving; the cause is
+  in the API log.
+
+- **Give the demo its own volume** — nothing to migrate, and no real User can be
+  affected by a Reset. This is what a public demo should do.
+
 `DEMO_RESET_TTL` and `DEMO_RESET_MIN_INTERVAL` are counts of seconds, not
 milliseconds and not durations like `24h`: `DEMO_RESET_TTL=3600` makes a demo left
 alone for an hour come back fresh, `DEMO_RESET_MIN_INTERVAL=60` lets the button be
@@ -231,9 +263,10 @@ erases every Demo Group and everything hanging off them — including rows a rea
 wrote into one, and that User's seat there — and then writes the seeded dataset back,
 so what a visitor left behind is gone before the instance becomes a normal one.
 
-What a Reset does not do is remove the demo identities: that is the one thing turning
-the flag off still leaves behind, and it leaves it with the password published above.
-Two shapes of stack, two ways to be rid of them:
+What a Reset does not do is remove the demo identities. Turning the flag off leaves
+two things behind: the five accounts, with the password published above, and the four
+Demo Groups — and without the flag, `deleteDemo` is unreachable, so nothing will ever
+sweep those Groups. Two shapes of stack, two ways to be rid of them:
 
 - **No real data on the volume yet** — the usual case, where the dataset was the
   first thing written: stop the stack, delete its volume (Docker registers it as
@@ -245,7 +278,8 @@ Two shapes of stack, two ways to be rid of them:
 
   ```sql
   PRAGMA foreign_keys = ON;
-  DELETE FROM user WHERE email IN (
+  DELETE FROM "group" WHERE "isDemo" = 1;
+  DELETE FROM "user" WHERE email IN (
     'lea@ardoise.test',
     'bob@ardoise.test',
     'camille@ardoise.test',
@@ -254,10 +288,12 @@ Two shapes of stack, two ways to be rid of them:
   );
   ```
 
-  SQLite enforces foreign keys per connection and leaves them off by default, so the
-  `PRAGMA` is load-bearing: without it the `DELETE` drops the Users and leaves every
-  Session, Account and seat behind. Leave the stack stopped until the volume is clean,
-  then redeploy.
+  The Groups go first: they carry the published Invite link, so a Group left behind is
+  a door into an instance that is no longer a demo. A real User's seat in one of them
+  goes with it, as the panel's own sentence warns. SQLite enforces foreign keys per
+  connection and leaves them off by default, so the `PRAGMA` is load-bearing: without
+  it the `DELETE` drops the Users and leaves every Session, Account and seat behind.
+  Leave the stack stopped until the volume is clean, then redeploy.
 
 The seed writes its rows one use case at a time, so a boot killed partway through
 leaves half a dataset. When the run died inside a Group, that Group's row exists
